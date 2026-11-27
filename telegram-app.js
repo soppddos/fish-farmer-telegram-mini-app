@@ -20,6 +20,15 @@
     root.style.setProperty('--tg-safe-left', `${Math.max(safe.left || 0, content.left || 0)}px`);
   }
 
+  function applyStageScale() {
+    const styles=getComputedStyle(root);
+    const number=name=>parseFloat(styles.getPropertyValue(name))||0;
+    const usableWidth=Math.max(1,window.innerWidth-number('--tg-safe-left')-number('--tg-safe-right'));
+    const usableHeight=Math.max(1,(telegram?.viewportHeight||window.innerHeight)-number('--tg-safe-top')-number('--tg-safe-bottom'));
+    root.style.setProperty('--telegram-stage-scale-x',String(usableWidth/1600));
+    root.style.setProperty('--telegram-stage-scale-y',String(usableHeight/800));
+  }
+
   function updateOrientation() {
     const portrait = window.innerHeight > window.innerWidth;
     document.body.classList.toggle('telegram-portrait', portrait);
@@ -32,17 +41,20 @@
     try { telegram.disableVerticalSwipes(); } catch {}
     try { telegram.setHeaderColor('#079dcc'); } catch {}
     try { telegram.setBackgroundColor('#58c3dc'); } catch {}
-    telegram.onEvent('viewportChanged', applyViewport);
-    telegram.onEvent('safeAreaChanged', applySafeArea);
-    telegram.onEvent('contentSafeAreaChanged', applySafeArea);
+    const refreshLayout=()=>{applyViewport();applySafeArea();applyStageScale();};
+    telegram.onEvent('viewportChanged', refreshLayout);
+    telegram.onEvent('safeAreaChanged', refreshLayout);
+    telegram.onEvent('contentSafeAreaChanged', refreshLayout);
   }
 
   applyViewport();
   applySafeArea();
+  applyStageScale();
   updateOrientation();
   window.addEventListener('resize', () => {
     applyViewport();
     applySafeArea();
+    applyStageScale();
     updateOrientation();
   }, {passive:true});
 
