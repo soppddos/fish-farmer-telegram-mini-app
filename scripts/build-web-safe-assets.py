@@ -17,6 +17,7 @@ OUTPUT = ROOT / "assets-web"
 MANIFEST = ROOT / "asset-manifest.js"
 SOURCE_CSS = ROOT / "style.css"
 WEB_CSS = ROOT / "style.telegram.css"
+INDEX = ROOT / "index.html"
 
 
 def normalized(value: str) -> str:
@@ -64,6 +65,17 @@ def main() -> None:
         return f'url("{alias}")' if alias else match.group(0)
 
     WEB_CSS.write_text(url_pattern.sub(replace_url, css), encoding="utf-8")
+
+    html = INDEX.read_text(encoding="utf-8")
+    asset_pattern = re.compile(r"assets/[^'\"<>]+?\.(?:png|jpe?g|gif|webp|svg)(?:\?[^'\"<>\s]*)?", re.I)
+
+    def replace_asset(match: re.Match[str]) -> str:
+        value = match.group(0)
+        path, separator, query = value.partition("?")
+        alias = mapping.get(normalized(path)) or mapping.get(path)
+        return f"{alias}{separator}{query}" if alias else value
+
+    INDEX.write_text(asset_pattern.sub(replace_asset, html), encoding="utf-8")
     print(f"Generated {len(expected)} aliases and {WEB_CSS.name}")
 
 
