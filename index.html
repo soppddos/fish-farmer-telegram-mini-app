@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#079dcc">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Рыбный фермер — Рыба ждёт</title>
+  <link rel="icon" href="assets/главный экран иконки/1.png">
+  <link rel="stylesheet" href="style.css?v=20261013-random-drone-1">
+  <link rel="stylesheet" href="telegram-app.css?v=20261127-1">
+  <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+</head>
+<body>
+<div class="telegram-rotate-notice" id="telegram-rotate-notice" aria-live="polite">
+  <div><b>Поверните телефон</b><span>«Рыбный фермер» откроется в горизонтальном режиме.</span></div>
+</div>
+<div class="game" id="game">
+  <header class="blue-top"><div class="wood-title">РЫБНЫЙ ФЕРМЕР</div></header>
+  <section class="world" id="world">
+    <div class="move-cursor-fish" id="move-cursor-fish" aria-hidden="true"></div>
+    <div class="held-item-cursor" id="held-item-cursor" aria-hidden="true"></div>
+    <div class="night-shade" aria-hidden="true"></div>
+    <div class="top-menu">
+      <div class="profile"><button class="portrait" id="avatar-button" type="button" title="Выбрать фотографию"><span id="avatar-placeholder">👩🏻‍🌾</span><img id="avatar-image" alt="Фотография пользователя"></button><input class="avatar-input" id="avatar-input" type="file" accept="image/*"><div class="profile-stats"><strong id="farm-name" contenteditable="true" spellcheck="false" title="Нажмите, чтобы изменить название">Моя ферма</strong><div class="xp-row"><b id="level">0</b><div class="xp-track"><i id="xp-fill"></i><span id="xp-value">0/200</span></div></div><div class="currency-area"><div class="currency-values"><div class="money"><img src="assets/главный экран иконки/21.png" alt="Золотые монеты"> <span id="coins">1000</span></div><div class="money green-money"><img src="assets/главный экран иконки/22.png" alt="Зелёные монеты"> <span id="green">0</span></div></div><button class="wallet-button" id="wallet" type="button" title="Купить зелёные монеты"><img src="assets/главный экран иконки/23.png" alt="Кошелёк"></button></div></div></div>
+      <button class="menu-item" data-menu="farm"><span><img src="assets/главный экран иконки/1.png" alt=""></span><b>МОЯ ФЕРМА</b></button>
+      <button class="menu-item" data-menu="mini"><span><img src="assets/главный экран иконки/2.png" alt=""></span><b>МИНИ-ИГРЫ</b></button>
+      <button class="menu-item" data-menu="storage"><span><img src="assets/главный экран иконки/3.png" alt=""></span><b>СКЛАД</b></button>
+      <button class="menu-item" data-menu="shop"><span><img src="assets/главный экран иконки/4.png" alt=""></span><b>МАГАЗИН</b></button>
+      <button class="menu-item" data-menu="decor"><span><img src="assets/главный экран иконки/5.png" alt=""></span><b>ДЕКОР</b></button>
+      <button class="menu-item" data-menu="help"><span><img src="assets/главный экран иконки/6.png" alt=""></span><b>ПОМОЩЬ</b></button>
+      <button class="menu-item" data-menu="support"><span><img src="assets/главный экран иконки/7.png" alt=""></span><b>ПОДДЕРЖКА</b></button>
+    </div>
+    <button class="letter image-button" id="messages" aria-label="Почта"><img src="assets/главный экран иконки/19.png" alt=""><span class="mail-count hidden" id="mail-count">0</span></button><button class="gift image-button" id="gift"><img src="assets/главный экран иконки/20.png" alt="Подарок"></button>
+    <aside class="friends-drawer" id="friends-drawer">
+      <button class="friends-drawer-toggle" id="friends-drawer-toggle" type="button" aria-controls="friends-drawer" aria-expanded="false"><span>ДРУЗЬЯ</span><i aria-hidden="true">←</i></button>
+      <header><h2>Друзья</h2><button id="friends-drawer-close" type="button" aria-label="Закрыть список друзей">×</button></header>
+      <label class="friends-search"><span aria-hidden="true">⌕</span><input id="friends-search" type="search" placeholder="Найти друга" autocomplete="off"></label>
+      <div class="friends-list-shell">
+        <div class="friends-list" id="friends-list"></div>
+        <div class="friends-scrollbar" id="friends-scrollbar" role="scrollbar" tabindex="0" aria-label="Прокрутка списка друзей" aria-controls="friends-list" aria-orientation="vertical"><div class="friends-scroll-thumb" id="friends-scroll-thumb"></div></div>
+      </div>
+    </aside>
+    <div class="pan-scene" id="pan-scene">
+      <div class="night-water-layer" aria-hidden="true"></div>
+      <div class="background-atmosphere" id="background-atmosphere" aria-hidden="true"></div>
+      <div class="main-scene-layer" id="main-scene-layer" aria-hidden="true">
+        <div class="main-scene-object main-scene-left-island" data-main-scene-object="leftIsland"><span class="main-scene-water-contact"></span><img src="assets/главный экран /левый остров с фонтаном.png" alt=""></div>
+        <div class="main-scene-object main-scene-center-island" data-main-scene-object="centerIsland"><span class="main-scene-water-contact"></span><img src="assets/главный экран /отдаленный остров по середине.png" alt=""></div>
+        <div class="main-scene-object main-scene-right-island" data-main-scene-object="rightIsland"><span class="main-scene-water-contact"></span><img src="assets/главный экран /отдаленный остров с права.png" alt=""></div>
+        <div class="main-scene-object main-scene-pier" data-main-scene-object="pier"><span class="main-scene-water-contact"></span><img src="assets/главный экран /причал.png" alt=""></div>
+      </div>
+      <div class="addon-layer" id="addon-layer" aria-live="polite"></div>
+      <div class="floating-decor-layer" id="floating-decor-layer" aria-hidden="true"></div>
+      <div class="waterfall-decor-layer" id="waterfall-decor-layer" aria-hidden="true"></div>
+      <div class="fountain-decor-layer" id="fountain-decor-layer" aria-hidden="true"></div>
+      <div class="house-decor-layer" id="house-decor-layer" aria-hidden="true"></div>
+      <div class="guard-decor-layer" id="guard-decor-layer" aria-hidden="true"></div>
+      <div class="gift-decor-layer" id="gift-decor-layer" aria-live="polite"></div>
+      <div class="pond" id="pond"></div>
+    </div>
+    <div class="float-text" id="float-text"></div>
+    <button class="pond-editor-toggle" id="pond-editor-toggle" type="button">✥ <span>Редактор поля</span></button>
+    <div class="pond-editor-panel hidden" id="pond-editor-panel">
+      <b>Всё поле: перетаскивайте мышью</b>
+      <button type="button" data-pond-size="-2">−</button>
+      <span id="pond-editor-size">100%</span>
+      <button type="button" data-pond-size="2">+</button>
+      <button type="button" data-pond-reset>Сбросить</button>
+      <button type="button" data-pond-editor-done>Готово</button>
+    </div>
+    <button class="gift-decor-editor-toggle" id="gift-decor-editor-toggle" type="button">🎁 <span>Редактор подарков</span></button>
+    <div class="gift-decor-editor-panel hidden" id="gift-decor-editor-panel">
+      <b>Подарок</b>
+      <select id="gift-decor-editor-select"></select>
+      <label>Размер <button type="button" data-gift-decor-size="-5">−</button><span id="gift-decor-size-value">100%</span><button type="button" data-gift-decor-size="5">+</button></label>
+      <label>Положение <button type="button" data-gift-decor-move="0,-3">↑</button><button type="button" data-gift-decor-move="-3,0">←</button><button type="button" data-gift-decor-move="3,0">→</button><button type="button" data-gift-decor-move="0,3">↓</button></label>
+      <span id="gift-decor-position-value">X 50 · Y 50</span>
+      <button type="button" data-gift-decor-reset>Сбросить</button>
+      <button type="button" data-gift-decor-editor-done>Готово</button>
+    </div>
+    <button class="main-scene-editor-toggle" id="main-scene-editor-toggle" type="button">🏝️ <span>Редактор главного экрана</span></button>
+    <div class="main-scene-editor-panel hidden" id="main-scene-editor-panel">
+      <b>Элемент</b>
+      <select id="main-scene-editor-select">
+        <option value="water">Вода</option>
+        <option value="leftIsland">Левый остров с водопадом</option>
+        <option value="centerIsland">Дальний остров по центру</option>
+        <option value="rightIsland">Дальний остров справа</option>
+        <option value="pier">Причал</option>
+      </select>
+      <label>Размер <button type="button" data-main-scene-size="-5">−</button><span id="main-scene-size-value">100%</span><button type="button" data-main-scene-size="5">+</button></label>
+      <label>Ширина <button type="button" data-main-scene-width="-5">−</button><span id="main-scene-width-value">100%</span><button type="button" data-main-scene-width="5">+</button></label>
+      <label>Высота <button type="button" data-main-scene-height="-5">−</button><span id="main-scene-height-value">100%</span><button type="button" data-main-scene-height="5">+</button></label>
+      <label class="main-scene-move-controls">Положение <button type="button" data-main-scene-move="0,-2">↑</button><button type="button" data-main-scene-move="-2,0">←</button><button type="button" data-main-scene-move="2,0">→</button><button type="button" data-main-scene-move="0,2">↓</button></label>
+      <span id="main-scene-position-value">X 50 · Y 50</span>
+      <button type="button" data-main-scene-reset>Сбросить выбранный</button>
+      <button type="button" data-main-scene-editor-done>Готово</button>
+    </div>
+    <button class="lily-editor-toggle" id="lily-editor-toggle" type="button">🪷 <span>Редактор кувшинок</span></button>
+    <div class="lily-editor-panel hidden" id="lily-editor-panel"><b>Выберите и перетаскивайте кувшинку</b><button type="button" data-lily-size="-5">−</button><span id="lily-editor-size">100%</span><button type="button" data-lily-size="5">+</button><button type="button" data-lily-reset>Сбросить</button><button type="button" data-lily-editor-done>Готово</button></div>
+    <button class="cell-editor-toggle" id="cell-editor-toggle" type="button">▱ <span>Редактор клеток</span></button>
+    <div class="cell-editor-panel hidden" id="cell-editor-panel"><b id="cell-editor-title">Выберите клетку</b><label>Размер <button type="button" data-cell-resize="-1,-1">−</button><button type="button" data-cell-resize="1,1">+</button></label><label>Ширина <button type="button" data-cell-resize="-1,0">−</button><button type="button" data-cell-resize="1,0">+</button></label><label>Высота <button type="button" data-cell-resize="0,-1">−</button><button type="button" data-cell-resize="0,1">+</button></label><span id="cell-editor-size">—</span><button type="button" data-cell-reset>Сбросить</button><button type="button" data-cell-editor-done>Готово</button></div>
+    <button class="fish-editor-toggle" id="fish-editor-toggle" type="button">🐟 <span>Редактор рыб</span></button>
+    <div class="fish-editor-panel hidden" id="fish-editor-panel">
+      <b id="fish-editor-title">Выберите рыбку</b>
+      <button type="button" data-fish-edit-all class="fish-edit-all-button">Все стадии: выкл</button>
+      <label>Размер
+        <button type="button" data-fish-size="-5">−</button>
+        <span id="fish-editor-size">100%</span>
+        <button type="button" data-fish-size="5">+</button>
+      </label>
+      <label class="fish-move-controls">Положение
+        <button type="button" data-fish-move="0,-4" title="Вверх">↑</button>
+        <button type="button" data-fish-move="-4,0" title="Влево">←</button>
+        <button type="button" data-fish-move="4,0" title="Вправо">→</button>
+        <button type="button" data-fish-move="0,4" title="Вниз">↓</button>
+      </label>
+      <span id="fish-editor-position">X 0 · Y 0</span>
+      <button type="button" data-fish-reset>Сбросить стадию</button>
+      <button type="button" data-fish-reset-all>Сбросить все стадии</button>
+      <button type="button" data-fish-editor-done>Готово</button>
+    </div>
+    <button class="water-fx-editor-toggle" id="water-fx-editor-toggle" type="button">💧 <span>Редактор эффекта воды</span></button>
+    <div class="water-fx-editor-panel hidden" id="water-fx-editor-panel">
+      <b>water improvement.png</b>
+      <label>Общий размер
+        <button type="button" data-water-fx-size="-5">−</button>
+        <button type="button" data-water-fx-size="5">+</button>
+      </label>
+      <label>Ширина
+        <button type="button" data-water-fx-width="-5">−</button>
+        <span id="water-fx-width-value">100%</span>
+        <button type="button" data-water-fx-width="5">+</button>
+      </label>
+      <label>Высота
+        <button type="button" data-water-fx-height="-5">−</button>
+        <span id="water-fx-height-value">100%</span>
+        <button type="button" data-water-fx-height="5">+</button>
+      </label>
+      <label class="water-fx-move-controls">Положение
+        <button type="button" data-water-fx-move="0,-4">↑</button>
+        <button type="button" data-water-fx-move="-4,0">←</button>
+        <button type="button" data-water-fx-move="4,0">→</button>
+        <button type="button" data-water-fx-move="0,4">↓</button>
+      </label>
+      <span id="water-fx-position-value">X 0 · Y 0</span>
+      <button type="button" data-water-fx-reset>Сбросить</button>
+      <button type="button" data-water-fx-editor-done>Готово</button>
+    </div>
+    <button class="floating-decor-editor-toggle" id="floating-decor-editor-toggle" type="button">🛶 <span>Редактор плавучего декора</span></button>
+    <div class="floating-decor-editor-panel hidden" id="floating-decor-editor-panel">
+      <b id="floating-decor-editor-title">Плот</b>
+
+      <label>Объект
+        <select id="floating-decor-editor-select">
+          <option value="Плот">Плот</option>
+          <option value="Резиновая шлюпка">Резиновая шлюпка</option>
+          <option value="Деревянная шлюпка">Деревянная шлюпка</option>
+          <option value="Гандола">Гандола</option>
+          <option value="Черная жемчужина">Черная жемчужина</option>
+          <option value="Плавающий шаттл">Плавающий шаттл</option>
+          <option value="Зимний корабль">Зимний корабль</option>
+        </select>
+      </label>
+
+      <label>Общий размер
+        <button type="button" data-floating-decor-size="-5">−</button>
+        <span id="floating-decor-size-value">100%</span>
+        <button type="button" data-floating-decor-size="5">+</button>
+      </label>
+
+      <label>Ширина
+        <button type="button" data-floating-decor-width="-5">−</button>
+        <span id="floating-decor-width-value">100%</span>
+        <button type="button" data-floating-decor-width="5">+</button>
+      </label>
+
+      <label>Высота
+        <button type="button" data-floating-decor-height="-5">−</button>
+        <span id="floating-decor-height-value">100%</span>
+        <button type="button" data-floating-decor-height="5">+</button>
+      </label>
+
+      <label class="floating-decor-move-controls">Положение
+        <button type="button" data-floating-decor-move="0,-5">↑</button>
+        <button type="button" data-floating-decor-move="-5,0">←</button>
+        <button type="button" data-floating-decor-move="5,0">→</button>
+        <button type="button" data-floating-decor-move="0,5">↓</button>
+      </label>
+
+      <span id="floating-decor-position-value">X 39 · Y 25</span>
+      <button type="button" data-floating-decor-reset>Сбросить выбранный</button>
+      <button type="button" data-floating-decor-editor-done>Готово</button>
+    </div>
+    <button class="guard-decor-editor-toggle" id="guard-decor-editor-toggle" type="button">🧹 <span>Редактор сторожа</span></button>
+    <div class="guard-decor-editor-panel hidden" id="guard-decor-editor-panel">
+      <b id="guard-decor-editor-title">Сторож</b>
+
+      <label>Общий размер
+        <button type="button" data-guard-decor-size="-5">−</button>
+        <span id="guard-decor-size-value">100%</span>
+        <button type="button" data-guard-decor-size="5">+</button>
+      </label>
+
+      <label>Ширина
+        <button type="button" data-guard-decor-width="-5">−</button>
+        <span id="guard-decor-width-value">100%</span>
+        <button type="button" data-guard-decor-width="5">+</button>
+      </label>
+
+      <label>Высота
+        <button type="button" data-guard-decor-height="-5">−</button>
+        <span id="guard-decor-height-value">100%</span>
+        <button type="button" data-guard-decor-height="5">+</button>
+      </label>
+
+      <label class="guard-decor-move-controls">Положение
+        <button type="button" data-guard-decor-move="0,-4">↑</button>
+        <button type="button" data-guard-decor-move="-4,0">←</button>
+        <button type="button" data-guard-decor-move="4,0">→</button>
+        <button type="button" data-guard-decor-move="0,4">↓</button>
+      </label>
+
+      <span id="guard-decor-position-value">X 18 · Y 48</span>
+      <button type="button" data-guard-decor-reset>Сбросить</button>
+      <button type="button" data-guard-decor-editor-done>Готово</button>
+    </div>
+    <button class="house-decor-editor-toggle" id="house-decor-editor-toggle" type="button">🏠 <span>Редактор дома</span></button>
+    <div class="house-decor-editor-panel hidden" id="house-decor-editor-panel">
+      <b id="house-decor-editor-title">Дом</b>
+
+      <label>Общий размер
+        <button type="button" data-house-decor-size="-5">−</button>
+        <span id="house-decor-size-value">100%</span>
+        <button type="button" data-house-decor-size="5">+</button>
+      </label>
+
+      <label>Ширина
+        <button type="button" data-house-decor-width="-5">−</button>
+        <span id="house-decor-width-value">100%</span>
+        <button type="button" data-house-decor-width="5">+</button>
+      </label>
+
+      <label>Высота
+        <button type="button" data-house-decor-height="-5">−</button>
+        <span id="house-decor-height-value">100%</span>
+        <button type="button" data-house-decor-height="5">+</button>
+      </label>
+
+      <label class="house-decor-move-controls">Положение
+        <button type="button" data-house-decor-move="0,-4">↑</button>
+        <button type="button" data-house-decor-move="-4,0">←</button>
+        <button type="button" data-house-decor-move="4,0">→</button>
+        <button type="button" data-house-decor-move="0,4">↓</button>
+      </label>
+
+      <span id="house-decor-position-value">X 76 · Y 43</span>
+      <button type="button" data-house-decor-reset>Сбросить</button>
+      <button type="button" data-house-decor-editor-done>Готово</button>
+    </div>
+    <button class="waterfall-decor-editor-toggle" id="waterfall-decor-editor-toggle" type="button">💦 <span>Редактор водопада</span></button>
+    <div class="waterfall-decor-editor-panel hidden" id="waterfall-decor-editor-panel">
+      <b id="waterfall-decor-editor-title">Водопад</b>
+
+      <label>Общий размер
+        <button type="button" data-waterfall-decor-size="-5">−</button>
+        <span id="waterfall-decor-size-value">100%</span>
+        <button type="button" data-waterfall-decor-size="5">+</button>
+      </label>
+
+      <label>Ширина
+        <button type="button" data-waterfall-decor-width="-5">−</button>
+        <span id="waterfall-decor-width-value">100%</span>
+        <button type="button" data-waterfall-decor-width="5">+</button>
+      </label>
+
+      <label>Высота
+        <button type="button" data-waterfall-decor-height="-5">−</button>
+        <span id="waterfall-decor-height-value">100%</span>
+        <button type="button" data-waterfall-decor-height="5">+</button>
+      </label>
+
+      <label class="waterfall-decor-move-controls">Положение
+        <button type="button" data-waterfall-decor-move="0,-4">↑</button>
+        <button type="button" data-waterfall-decor-move="-4,0">←</button>
+        <button type="button" data-waterfall-decor-move="4,0">→</button>
+        <button type="button" data-waterfall-decor-move="0,4">↓</button>
+      </label>
+
+      <span id="waterfall-decor-position-value">X 11 · Y 37</span>
+      <button type="button" data-waterfall-decor-reset>Сбросить</button>
+      <button type="button" data-waterfall-decor-editor-done>Готово</button>
+    </div>
+    <button class="fountain-decor-editor-toggle hidden" id="fountain-decor-editor-toggle" type="button">⛲ <span>Редактор декораций</span></button>
+    <div class="fountain-decor-editor-panel hidden" id="fountain-decor-editor-panel">
+      <b id="fountain-decor-editor-title">Декорация</b>
+      <label>Общий размер <button type="button" data-fountain-decor-size="-5">−</button><span id="fountain-decor-size-value">100%</span><button type="button" data-fountain-decor-size="5">+</button></label>
+      <label>Ширина <button type="button" data-fountain-decor-width="-5">−</button><span id="fountain-decor-width-value">100%</span><button type="button" data-fountain-decor-width="5">+</button></label>
+      <label>Высота <button type="button" data-fountain-decor-height="-5">−</button><span id="fountain-decor-height-value">100%</span><button type="button" data-fountain-decor-height="5">+</button></label>
+      <label class="fountain-decor-move-controls">Положение
+        <button type="button" data-fountain-decor-move="0,-4">↑</button><button type="button" data-fountain-decor-move="-4,0">←</button><button type="button" data-fountain-decor-move="4,0">→</button><button type="button" data-fountain-decor-move="0,4">↓</button>
+      </label>
+      <span id="fountain-decor-position-value">X 50 · Y 42</span>
+      <button type="button" data-fountain-decor-reset>Сбросить</button>
+      <button type="button" data-fountain-decor-editor-done>Готово</button>
+    </div>
+
+    <button class="trash-editor-toggle" id="trash-editor-toggle" type="button">🗑️ <span>Редактор мусора</span></button>
+    <div class="trash-editor-panel hidden" id="trash-editor-panel">
+      <b>Мусор</b>
+      <label>Размер
+        <button type="button" data-trash-size="-5">−</button>
+        <span id="trash-size-value">100%</span>
+        <button type="button" data-trash-size="5">+</button>
+      </label>
+      <label class="trash-move-controls">Положение
+        <button type="button" data-trash-move="0,-4">↑</button>
+        <button type="button" data-trash-move="-4,0">←</button>
+        <button type="button" data-trash-move="4,0">→</button>
+        <button type="button" data-trash-move="0,4">↓</button>
+      </label>
+      <span id="trash-position-value">X 0 · Y 0</span>
+      <label>Поворот
+        <button type="button" data-trash-rotate="-15">−15°</button>
+        <span id="trash-rotate-value">0°</span>
+        <button type="button" data-trash-rotate="15">+15°</button>
+      </label>
+      <button type="button" data-trash-reset>Сбросить</button>
+      <button type="button" data-trash-editor-done>Готово</button>
+    </div>
+
+    <button class="predator-editor-toggle" id="predator-editor-toggle" type="button">🦈 <span>Редактор хищника</span></button>
+    <div class="predator-editor-panel hidden" id="predator-editor-panel">
+      <b>Хищник</b>
+      <label>Размер
+        <button type="button" data-predator-size="-5">−</button>
+        <span id="predator-size-value">100%</span>
+        <button type="button" data-predator-size="5">+</button>
+      </label>
+      <label class="predator-move-controls">Положение
+        <button type="button" data-predator-move="0,-4">↑</button>
+        <button type="button" data-predator-move="-4,0">←</button>
+        <button type="button" data-predator-move="4,0">→</button>
+        <button type="button" data-predator-move="0,4">↓</button>
+      </label>
+      <span id="predator-position-value">X 0 · Y 0</span>
+      <label>Поворот
+        <button type="button" data-predator-rotate="-15">−15°</button>
+        <span id="predator-rotate-value">0°</span>
+        <button type="button" data-predator-rotate="15">+15°</button>
+      </label>
+      <button type="button" data-predator-reset>Сбросить</button>
+      <button type="button" data-predator-editor-done>Готово</button>
+    </div>
+
+    <button class="addon-scene-editor-toggle" id="addon-scene-editor-toggle" type="button">🐝 <span>Редактор дополнений</span></button>
+    <div class="addon-scene-editor-panel hidden" id="addon-scene-editor-panel">
+      <b id="addon-scene-editor-title">Дополнение</b>
+
+      <label>Объект
+        <select id="addon-scene-editor-select"></select>
+      </label>
+
+      <label>Общий размер
+        <button type="button" data-addon-scene-size="-5">−</button>
+        <span id="addon-scene-size-value">100%</span>
+        <button type="button" data-addon-scene-size="5">+</button>
+      </label>
+
+      <label>Ширина
+        <button type="button" data-addon-scene-width="-5">−</button>
+        <span id="addon-scene-width-value">100%</span>
+        <button type="button" data-addon-scene-width="5">+</button>
+      </label>
+
+      <label>Высота
+        <button type="button" data-addon-scene-height="-5">−</button>
+        <span id="addon-scene-height-value">100%</span>
+        <button type="button" data-addon-scene-height="5">+</button>
+      </label>
+
+      <label class="addon-scene-move-controls">Положение
+        <button type="button" data-addon-scene-move="0,-4">↑</button>
+        <button type="button" data-addon-scene-move="-4,0">←</button>
+        <button type="button" data-addon-scene-move="4,0">→</button>
+        <button type="button" data-addon-scene-move="0,4">↓</button>
+      </label>
+
+      <span id="addon-scene-position-value">X 50 · Y 50</span>
+      <button type="button" data-addon-scene-reset>Сбросить выбранный</button>
+      <button type="button" data-addon-scene-editor-done>Готово</button>
+    </div>
+    <div class="editors-menu" id="editors-menu">
+      <button class="editors-menu-button" id="editors-menu-button" type="button" aria-expanded="false" aria-controls="editors-menu-list">🛠️ <span>Редакторы</span><i aria-hidden="true">›</i></button>
+      <div class="editors-menu-list hidden" id="editors-menu-list" aria-label="Категории редакторов"></div>
+    </div>
+    <div class="bottom-tools"><div class="tool-tray"><button data-tool="pointer" data-label="Выбор рыбки" class="active" aria-label="Выбор рыбки"><img src="assets/главный экран иконки/9.png" alt=""></button><button data-tool="watercare" data-label="Оздоровление воды" aria-label="Оздоровление воды"><img src="assets/главный экран иконки/10.png" alt=""></button><button data-tool="clean" data-label="Чистка воды" aria-label="Чистка воды"><img src="assets/главный экран иконки/14.png" alt=""></button><button class="own-farm-tool" data-tool="inventory" data-label="Инвентарь инструментов" aria-label="Инвентарь инструментов"><img src="assets/главный экран иконки/12.png" alt=""></button><button data-tool="heal" data-label="Лечение" aria-label="Лечение"><img src="assets/главный экран иконки/13.png" alt=""></button><button data-tool="guard" data-label="Защита от хищника" aria-label="Защита от хищника"><img src="assets/главный экран иконки/15.png" alt=""></button><button class="own-farm-tool" data-tool="resource" data-label="Сбор ресурсов" aria-label="Сбор ресурсов"><img src="assets/главный экран иконки/11.png" alt=""></button><button class="own-farm-tool" data-tool="harvest" data-label="Вылов и сбор" aria-label="Вылов и сбор"><img src="assets/главный экран иконки/16.png?v=harvest-hand-2" alt=""></button><button class="friend-farm-tool" data-tool="friend-steal" data-label="Своровать" aria-label="Своровать"><img src="assets/главный экран иконки/27.png" alt=""></button><button class="friend-farm-tool" data-tool="friend-predator" data-label="Подкинуть хищника" aria-label="Подкинуть хищника"><img src="assets/главный экран иконки/26.png" alt=""></button><button class="friend-farm-tool" data-tool="friend-trash" data-label="Подкинуть мусор" aria-label="Подкинуть мусор"><img src="assets/главный экран иконки/25.png" alt=""></button><button data-tool="underwater" data-label="Подводный мир" aria-label="Подводный мир"><img src="assets/главный экран иконки/17.png" alt=""></button></div><button data-tool="sound" data-label="Звук" aria-label="Звук"><img src="assets/главный экран иконки/18.png" alt=""></button><button data-tool="music" data-label="Музыка" aria-label="Музыка"><img src="assets/главный экран иконки/24.png" alt="Музыка"></button></div>
+    <button class="settings image-button" id="settings" title="Настройки"><img src="assets/главный экран иконки/8.png" alt="Настройки"></button><div class="notice" id="notice">Выберите рыбку в магазине и свободную клетку пруда.</div>
+  </section>
+</div>
+<section class="underwater-world hidden" id="underwater-world" aria-label="Подводный мир">
+  <div class="underwater-bubbles" id="underwater-bubbles" aria-hidden="true"></div>
+  <div class="underwater-light-rays" aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+  <div class="underwater-fish-layer" id="underwater-fish-layer" aria-live="polite"></div>
+  <button class="underwater-return" id="underwater-return" type="button" aria-label="Вернуться на ферму">
+    <span><img src="assets/главный экран иконки/1.png" alt=""></span>
+    <b>ВЕРНУТЬСЯ</b>
+  </button>
+</section>
+<div class="shade hidden" id="shade"><div class="window" id="window" role="dialog" aria-modal="true" aria-labelledby="window-title" tabindex="-1"><button class="close" id="close" aria-label="Закрыть">×</button><h1 id="window-title">Магазин</h1><div id="window-body"></div></div></div>
+<script src="default-layouts.js?v=20261127-current-browser-layout"></script>
+<script src="telegram-app.js?v=20261127-1"></script>
+<script src="game.js?v=20261013-random-drone-2"></script>
+</body>
+</html>

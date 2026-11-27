@@ -1,0 +1,14 @@
+{
+  "capturedAt": "2026-11-27",
+  "source": "Chrome localStorage at http://127.0.0.1:8765/",
+  "note": "Резервная копия текущей расстановки. Исходные значения находятся в default-layouts.js.",
+  "layoutKeys": [
+    "fish-farm-addon-scene-layouts-v1",
+    "fish-farm-floating-decor-layouts-v1",
+    "fish-farm-house-decor-layouts-v1",
+    "fish-farm-main-scene-layouts-v1",
+    "fish-farm-waterfall-decor-layouts-v1",
+    "fish-farm-guard-decor-layouts-v1",
+    "fish-farm-field-layout-v1"
+  ]
+}

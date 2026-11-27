@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1774" height="1050" viewBox="0 0 1774 1050" preserveAspectRatio="xMidYMid meet">
+  <style>
+    polygon{transform:translateY(22px)}
+  </style>
+  <g fill="#04a1d3" fill-opacity="0.30">
+    <polygon points="621,42 812.5,128 621,214 429.5,128"/>
+    <polygon points="812.5,128 1004,214 812.5,300 621,214"/>
+    <polygon points="429.5,128 621,214 429.5,300 238,214"/>
+    <polygon points="1004,214 1195.5,300 1004,386 812.5,300"/>
+    <polygon points="621,214 812.5,300 621,386 429.5,300"/>
+    <polygon points="238,214 429.5,300 238,386 46.5,300"/>
+    <polygon points="1195.5,300 1387,386 1195.5,472 1004,386"/>
+    <polygon points="812.5,300 1004,386 812.5,472 621,386"/>
+    <polygon points="429.5,300 621,386 429.5,472 238,386"/>
+    <polygon points="1387,386 1578.5,472 1387,558 1195.5,472"/>
+    <polygon points="1004,386 1195.5,472 1004,558 812.5,472"/>
+    <polygon points="621,386 812.5,472 621,558 429.5,472"/>
+    <polygon points="1578.5,472 1770,558 1578.5,644 1387,558"/>
+    <polygon points="1195.5,472 1387,558 1195.5,644 1004,558"/>
+    <polygon points="812.5,472 1004,558 812.5,644 621,558"/>
+    <polygon points="1387,558 1578.5,644 1387,730 1195.5,644"/>
+    <polygon points="1004,558 1195.5,644 1004,730 812.5,644"/>
+    <polygon points="1195.5,644 1387,730 1195.5,816 1004,730"/>
+  </g>
+</svg>
