@@ -26,18 +26,28 @@ body.telegram-mini-app{padding:0;background:#58c3dc}
   min-width:0;
   min-height:0;
   height:100%;
+  position:relative;
   display:grid!important;
-  grid-template-rows:130px 30px minmax(92px,1fr) 44px!important;
+  grid-template-rows:110px 28px minmax(0,1fr)!important;
   gap:5px!important;
-  padding:8px 16px!important;
+  padding:6px 16px 58px!important;
   border-right:2px solid #d8dce8!important;
   border-bottom:0!important;
 }
 .telegram-mini-app .entertainment-card:last-child{border-right:0!important}
-.telegram-mini-app .entertainment-card>img{width:100%!important;height:130px!important;min-height:0!important;max-height:130px!important;object-fit:contain}
-.telegram-mini-app .entertainment-card>h2{margin:0;color:#1683a6;text-align:center;font-size:19px;line-height:30px;white-space:nowrap}
+.telegram-mini-app .entertainment-card>img{width:100%!important;height:110px!important;min-height:0!important;max-height:110px!important;object-fit:contain}
+.telegram-mini-app .entertainment-card>h2{margin:0;color:#1683a6;text-align:center;font-size:18px;line-height:28px;white-space:nowrap}
 .telegram-mini-app .entertainment-card>p{margin:0;overflow:visible;font-size:14px;line-height:1.25;overscroll-behavior:contain;touch-action:pan-y}
-.telegram-mini-app .entertainment-card>button{min-height:44px!important;font-size:18px!important}
+.telegram-mini-app .entertainment-card>button{
+  position:absolute!important;
+  left:16px!important;
+  right:16px!important;
+  bottom:8px!important;
+  width:auto!important;
+  height:42px!important;
+  min-height:42px!important;
+  font-size:18px!important;
+}
 
 /* Заголовки и карточки пяти категорий декора используют одну сетку. */
 .telegram-mini-app .decor-category-headings,

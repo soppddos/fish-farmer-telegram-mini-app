@@ -1,0 +1,69 @@
+:root{
+  --tg-viewport-height:100svh;
+  --tg-viewport-stable-height:100svh;
+  --tg-safe-top:env(safe-area-inset-top,0px);
+  --tg-safe-right:env(safe-area-inset-right,0px);
+  --tg-safe-bottom:env(safe-area-inset-bottom,0px);
+  --tg-safe-left:env(safe-area-inset-left,0px)
+}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body.telegram-mini-app{padding:0;background:#58c3dc}
+.telegram-mini-app .game{
+  left:50%!important;
+  top:50%!important;
+  transform:translate(-50%,-50%) scale(var(--telegram-stage-scale-x,1),var(--telegram-stage-scale-y,1))!important;
+}
+
+/* Две мини-игры всегда расположены рядом: картинка, название, описание и кнопка. */
+.telegram-mini-app .entertainment-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  height:100%!important;
+  overflow:hidden!important;
+  overscroll-behavior:contain;
+}
+.telegram-mini-app .entertainment-card{
+  min-width:0;
+  min-height:0;
+  height:100%;
+  position:relative;
+  display:grid!important;
+  grid-template-rows:110px 28px minmax(0,1fr)!important;
+  gap:5px!important;
+  padding:6px 16px 58px!important;
+  border-right:2px solid #d8dce8!important;
+  border-bottom:0!important;
+}
+.telegram-mini-app .entertainment-card:last-child{border-right:0!important}
+.telegram-mini-app .entertainment-card>img{width:100%!important;height:110px!important;min-height:0!important;max-height:110px!important;object-fit:contain}
+.telegram-mini-app .entertainment-card>h2{margin:0;color:#1683a6;text-align:center;font-size:18px;line-height:28px;white-space:nowrap}
+.telegram-mini-app .entertainment-card>p{margin:0;overflow:visible;font-size:14px;line-height:1.25;overscroll-behavior:contain;touch-action:pan-y}
+.telegram-mini-app .entertainment-card>button{
+  position:absolute!important;
+  left:16px!important;
+  right:16px!important;
+  bottom:8px!important;
+  width:auto!important;
+  height:42px!important;
+  min-height:42px!important;
+  font-size:18px!important;
+}
+
+/* Заголовки и карточки пяти категорий декора используют одну сетку. */
+.telegram-mini-app .decor-category-headings,
+.telegram-mini-app .decor-category-grid{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:8px!important;
+}
+.telegram-mini-app .decor-category-column .decor-item{
+  height:156px!important;
+  min-height:156px!important;
+  padding:7px 4px!important;
+}
+.telegram-mini-app .decor-card-icon{min-height:58px!important;font-size:42px!important}
+.telegram-mini-app .decor-card-icon .decor-product-image{
+  width:64px!important;
+  height:54px!important;
+}
+.telegram-mini-app .decor-category-column .decor-item>b{margin:4px 0!important;font-size:13px!important}
+.telegram-mini-app .decor-category-column .decor-item>small{font-size:11px!important}
