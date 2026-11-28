@@ -146,23 +146,22 @@
     {id:'sea-dragon',name:'Морской дракон',icon:giftIcon('Морской дракон'),gold:14000,grow:60*3600,xp:180,description:'Приносит удачу и способствует накоплению благосостояния. Всё по феншую.'}
   ];
   const giftBy=id=>GIFTS.find(g=>g.id===id);
-  const FRIENDS=[
-    {id:'marina',name:'Марина',avatar:'👩🏻‍🌾',level:18,xp:3740,coins:128450,green:17},
-    {id:'alexey',name:'Алексей',avatar:'👨🏻‍🌾',level:12,xp:2510,coins:76400,green:9},
-    {id:'olga',name:'Ольга',avatar:'👩🏼‍🎨',level:27,xp:5585,coins:342800,green:31},
-    {id:'nikita',name:'Никита',avatar:'🧑🏻‍🌾',level:9,xp:1870,coins:43800,green:5},
-    {id:'elena',name:'Елена',avatar:'👩🏼‍🌾',level:22,xp:4515,coins:214600,green:24},
-    {id:'sergey',name:'Сергей',avatar:'👨🏻‍🔧',level:15,xp:3090,coins:96750,green:12},
-    {id:'anastasia',name:'Анастасия',avatar:'👩🏻‍🎨',level:31,xp:6280,coins:486200,green:43},
-    {id:'mikhail',name:'Михаил',avatar:'🧔🏻‍♂️',level:7,xp:1480,coins:29600,green:3},
-    {id:'sofia',name:'София',avatar:'👩🏽‍🦱',level:25,xp:5170,coins:278900,green:29}
-  ];
+  let FRIENDS=[];
   const friendBy=id=>FRIENDS.find(friend=>friend.id===id);
   let visitingFriendId=null;
-  function renderFriendsDrawer(query=''){
+  let friendSearchSequence=0;
+  async function renderFriendsDrawer(query=''){
     const list=$('friends-list');if(!list)return;
-    const needle=String(query).trim().toLocaleLowerCase('ru-RU'),friends=FRIENDS.filter(friend=>friend.name.toLocaleLowerCase('ru-RU').includes(needle));
-    list.innerHTML=friends.length?friends.map(friend=>`<button type="button" class="friend-card" data-visit-friend="${friend.id}"><span class="friend-card-avatar">${friend.avatar}</span><span><b>${friend.name}</b><small>${friend.level} уровень · ферма друга</small></span><i class="friend-card-arrow" aria-hidden="true">›</i></button>`).join(''):'<p class="friends-empty">Друзья не найдены</p>';
+    const username=String(query).trim().replace(/^@/,'');
+    if(!username){FRIENDS=[];list.innerHTML='<p class="friends-empty">Введите @username игрока</p>';requestAnimationFrame(()=>list._updateFriendsScroll?.());return}
+    const sequence=++friendSearchSequence;
+    list.innerHTML='<p class="friends-empty">Ищем игрока…</p>';
+    try{
+      const result=await window.FishFarmerOnline?.search(username);
+      if(sequence!==friendSearchSequence)return;
+      FRIENDS=(result?.players||[]).map(player=>({id:String(player.telegram_id),telegramId:player.telegram_id,username:player.username,name:player.display_name||`@${player.username}`,avatarUrl:player.photo_url||'',avatar:'👤',level:player.level||0}));
+      list.innerHTML=FRIENDS.length?FRIENDS.map(friend=>`<button type="button" class="friend-card" data-visit-friend="${friend.id}"><span class="friend-card-avatar">${friend.avatarUrl?`<img src="${friend.avatarUrl}" alt="">`:friend.avatar}</span><span><b>${friend.username?`@${friend.username}`:friend.name}</b><small>${friend.level} уровень · ферма игрока</small></span><i class="friend-card-arrow" aria-hidden="true">›</i></button>`).join(''):'<p class="friends-empty">Игрок не найден или ещё не запускал игру</p>';
+    }catch(error){if(sequence===friendSearchSequence)list.innerHTML=`<p class="friends-empty">${error.message||'Поиск временно недоступен'}</p>`}
     requestAnimationFrame(()=>list._updateFriendsScroll?.());
   }
   function initFriendsScroll(){
@@ -179,17 +178,21 @@
     drawer.classList.toggle('open',open);toggle.classList.toggle('open',open);toggle.setAttribute('aria-expanded',String(open));
     if(open){renderFriendsDrawer($('friends-search')?.value||'');setTimeout(()=>{$('friends-search')?.focus({preventScroll:true});$('friends-list')?._updateFriendsScroll?.()},320)}
   }
-  function visitFriendFarm(id){
+  async function visitFriendFarm(id){
     const friend=friendBy(id);if(!friend)return;
+    let remote;
+    try{remote=await window.FishFarmerOnline?.getFriend(friend.telegramId)}catch(error){notify(error.message||'Не удалось открыть ферму');return}
+    if(!remote?.player?.farm_state){notify('Ферма игрока пока недоступна');return}
     if(visitingFriendId)leaveFriendFarm(false);
-    playerState=state;state=getFriendFarm(friend.id);visitingFriendId=friend.id;setFriendsDrawer(false);close();pendingItem=null;placing=null;placingGift=null;mode='pointer';hideHeldItemCursor();hideMoveFishCursor();
+    friend.name=remote.player.display_name||friend.name;friend.username=remote.player.username||friend.username;friend.avatarUrl=remote.player.photo_url||friend.avatarUrl;
+    playerState=state;state=remote.player.farm_state;visitingFriendId=friend.id;setFriendsDrawer(false);close();pendingItem=null;placing=null;placingGift=null;mode='pointer';hideHeldItemCursor();hideMoveFishCursor();
     $('world').classList.add('visiting-friend');$('world').dataset.friendFarm=friend.id;
-    const farmName=$('farm-name');farmName.textContent=friend.name;farmName.contentEditable='false';showFriendAvatar(friend);
-    render();notify(`Вы перешли на ферму игрока ${friend.name}`);
+    const farmName=$('farm-name');farmName.textContent=friend.username?`@${friend.username}`:friend.name;farmName.contentEditable='false';showFriendAvatar(friend);
+    render();notify(`Вы перешли на ферму игрока ${friend.username?`@${friend.username}`:friend.name}`);
   }
   function leaveFriendFarm(showNotice=true){
     if(!visitingFriendId)return;save();state=playerState;playerState=null;visitingFriendId=null;$('world').classList.remove('visiting-friend');delete $('world').dataset.friendFarm;
-    const farmName=$('farm-name');try{farmName.textContent=localStorage.getItem(FARM_NAME_KEY)||'Моя ферма'}catch{farmName.textContent='Моя ферма'}farmName.contentEditable='true';restorePlayerAvatar();
+    const farmName=$('farm-name');restorePlayerProfile();
     mode='pointer';render();if(showNotice)notify('Вы вернулись на свою ферму');
   }
   const GIFT_DECOR_EDITOR_KEY='fish-farm-gift-decor-layouts-v1';
@@ -401,30 +404,7 @@
   Object.keys(ADDON_SCENE_DEFAULTS).forEach(name=>{
     addonSceneLayouts[name]={...ADDON_SCENE_DEFAULTS[name],...(addonSceneLayouts[name]||{})};
   });
-  const FRIEND_FARMS_KEY='fish-farmer-friend-farms-v1';
-  let playerState=null,friendFarms={};
-  try{friendFarms=JSON.parse(localStorage.getItem(FRIEND_FARMS_KEY))||{}}catch{}
-  function createFriendFarm(friendId){
-    const farm=newState(),now=Date.now(),offset=FRIENDS.findIndex(friend=>friend.id===friendId),friend=friendBy(friendId);
-    farm.friendFarmVersion=5;farm.coins=friend?.coins||0;farm.green=friend?.green||0;farm.xp=friend?.xp||0;farm.messages=[];farm.inventory={};farm.catches={};farm.items={};farm.addons={};farm.decorTimers={};farm.unlocked=18;farm.unlockedCells=CELL_UNLOCK_ORDER.slice();
-    if(offset%2===0){farm.addons['Сторож']={boughtAt:now};farm.guardFoodUntil=now+30*86400000;farm.guardActivityVersion=2;farm.decorOwned.push('Сторож');farm.decorEquipped['Сторож']='Сторож'}
-    if(offset%2===0||offset===1){const beesType=offset%3?'Худые пчёлы':'Толстые пчёлы';farm.addons['Пчелиный улей']={boughtAt:now,expiresAt:now+HIVE_LIFETIME_MS,beesVersion:2,beesType,honeyKg:BEE_TYPES[beesType].capacity,honeyLastAt:now}}
-    if(offset%2===1||offset===0)farm.addons['Жемчугомоллюск']={boughtAt:now,feedVersion:2,activeFeed:null,feedUntil:0,feedStartedAt:0,pearlLastAt:now,pearlPending:6+Math.max(0,offset),pearlProduced:0,pearlTarget:0};
-    farm.fish=Array(18).fill(null);farm.growingGifts=Array(18).fill(null);farm.cellWater=Array(18).fill(100);farm.trash=[];farm.predator=[];farm.trashStrength={};farm.trashSince={};farm.cleanCooldown={};farm.cleanUntil={};
-    const ids=['red','gold','double','clown','yellow','shrimp','dalmatin','square'];
-    ids.forEach((id,index)=>{const fish=FISH.find(item=>item.id===id),cell=(index*2+offset)%18;farm.fish[cell]={id,at:now-(fish?.grow||3600)*1000-60000,health:100,sick:false,purchaseCurrency:'gold'}});
-    const occupied=farm.fish.map((entry,index)=>entry?index:null).filter(Number.isInteger);
-    if(occupied[1]!==undefined)farm.fish[occupied[1]].pollutedAt=now-3600000;
-    if(occupied[2]!==undefined){farm.trash.push(occupied[2]);farm.trashStrength[occupied[2]]=6;farm.trashSince[occupied[2]]=now-1800000}
-    if(occupied[3]!==undefined)farm.predator.push(occupied[3]);
-    if(occupied[4]!==undefined){farm.fish[occupied[4]].sick=true;farm.fish[occupied[4]].health=62;farm.fish[occupied[4]].sickAt=now-1800000}
-    return farm;
-  }
-  function normalizeFriendFarm(farm,id){
-    if(!farm||farm.friendFarmVersion!==5||!Array.isArray(farm.fish)||farm.fish.length!==18||farm.fish.filter(Boolean).length<4)return createFriendFarm(id);
-    const friend=friendBy(id);farm.coins=friend?.coins||0;farm.green=friend?.green||0;farm.xp=friend?.xp||0;farm.growingGifts=Array.isArray(farm.growingGifts)&&farm.growingGifts.length===18?farm.growingGifts:Array(18).fill(null);farm.cellWater=Array.isArray(farm.cellWater)&&farm.cellWater.length===18?farm.cellWater:Array(18).fill(100);farm.trash=Array.isArray(farm.trash)?farm.trash:[];farm.predator=Array.isArray(farm.predator)?farm.predator:[];farm.trashStrength=farm.trashStrength||{};farm.trashSince=farm.trashSince||{};farm.cleanCooldown=farm.cleanCooldown||{};farm.cleanUntil=farm.cleanUntil||{};farm.decorTimers=farm.decorTimers||{};farm.messages=farm.messages||[];farm.unlocked=18;farm.unlockedCells=CELL_UNLOCK_ORDER.slice();return farm;
-  }
-  function getFriendFarm(id){friendFarms[id]=normalizeFriendFarm(friendFarms[id],id);return friendFarms[id]}
+  let playerState=null;
   const accountState=()=>playerState||state;
   const levelGreenReward=levelNumber=>Math.max(1,Math.ceil(levelNumber/20));
   let storageSaveFailed=false;
@@ -437,7 +417,7 @@
       account.levelRewardsThrough=currentLevel;
       account.messages.push({text:`Поздравляем с ${currentLevel} уровнем! Награда: ${reward} зелёных монет.`,at:Date.now(),read:false});
     }
-    try{localStorage.setItem(KEY,JSON.stringify(account));if(visitingFriendId){friendFarms[visitingFriendId]=state;localStorage.setItem(FRIEND_FARMS_KEY,JSON.stringify(friendFarms))}storageSaveFailed=false;return true}catch(error){storageSaveFailed=true;const message='Не удалось сохранить прогресс. Не закрывайте страницу и освободите место в хранилище браузера.';const notice=document.getElementById('notice');if(notice)notice.textContent=message;notify(message);console.error('Не удалось сохранить игру',error);return false}
+    try{localStorage.setItem(KEY,JSON.stringify(account));window.FishFarmerOnline?.scheduleSave(account);storageSaveFailed=false;return true}catch(error){storageSaveFailed=true;const message='Не удалось сохранить прогресс. Не закрывайте страницу и освободите место в хранилище браузера.';const notice=document.getElementById('notice');if(notice)notice.textContent=message;notify(message);console.error('Не удалось сохранить игру',error);return false}
   };
   const levelInfo=()=>{const total=Math.max(0,Math.floor(accountState().xp)),level=Math.floor(total/200),needed=(level+1)*200,segment=total-level*200;return{level,current:total,needed,segment}};
   const level=()=>levelInfo().level;
@@ -921,14 +901,19 @@
   }
 
   function setAvatar(src){const image=$('avatar-image'),placeholder=$('avatar-placeholder');if(src){image.src=src;image.classList.add('visible');placeholder.classList.add('hidden')}else{image.removeAttribute('src');image.classList.remove('visible');placeholder.classList.remove('hidden')}}
-  function showFriendAvatar(friend){const button=$('avatar-button'),placeholder=$('avatar-placeholder');setAvatar(null);placeholder.textContent=friend.avatar;button.setAttribute('aria-label',`Фотография игрока ${friend.name}`);button.title=`Фотография игрока ${friend.name}`;button.setAttribute('aria-disabled','true')}
-  function restorePlayerAvatar(){const button=$('avatar-button'),placeholder=$('avatar-placeholder');placeholder.textContent='👩🏻‍🌾';button.removeAttribute('aria-label');button.title='Выбрать фотографию';button.removeAttribute('aria-disabled');let source=null;try{source=localStorage.getItem(AVATAR_KEY)}catch{}setAvatar(source)}
+  function showFriendAvatar(friend){const button=$('avatar-button'),placeholder=$('avatar-placeholder');setAvatar(friend.avatarUrl||null);placeholder.textContent=friend.avatar||'👤';button.setAttribute('aria-label',`Фотография игрока ${friend.name}`);button.title=`Фотография игрока ${friend.name}`;button.setAttribute('aria-disabled','true')}
+  function restorePlayerProfile(){
+    const button=$('avatar-button'),placeholder=$('avatar-placeholder'),farmName=$('farm-name'),telegramUser=window.FishFarmerOnline?.telegramUser;
+    placeholder.textContent='👩🏻‍🌾';button.removeAttribute('aria-label');button.removeAttribute('aria-disabled');
+    if(telegramUser){const display=telegramUser.username?`@${telegramUser.username}`:[telegramUser.first_name,telegramUser.last_name].filter(Boolean).join(' ')||'Моя ферма';farmName.textContent=display;farmName.contentEditable='false';button.title='Фотография Telegram';button.setAttribute('aria-disabled','true');setAvatar(telegramUser.photo_url||null);return}
+    try{farmName.textContent=localStorage.getItem(FARM_NAME_KEY)||'Моя ферма'}catch{farmName.textContent='Моя ферма'}
+    farmName.contentEditable='true';button.title='Выбрать фотографию';let source=null;try{source=localStorage.getItem(AVATAR_KEY)}catch{}setAvatar(source)
+  }
   const DAY_NIGHT_ENABLED=false;
   function updateDayNightCycle(){const hour=new Date().getHours(),isNight=DAY_NIGHT_ENABLED&&(hour>=18||hour<6);$('world').classList.toggle('night-time',isNight)}
   updateDayNightCycle();
   setInterval(updateDayNightCycle,30000);
-  try{setAvatar(localStorage.getItem(AVATAR_KEY))}catch{}
-  try{$('farm-name').textContent=localStorage.getItem(FARM_NAME_KEY)||'Моя ферма'}catch{}
+  restorePlayerProfile();
   function notify(msg){const itemDetail=document.querySelector('.item-detail');if(itemDetail&&msg.startsWith('Для покупки нужно')){const currency=msg.includes('зелёных')?'green':'gold',required=Number(msg.replace(/\D/g,'')),balance=currency==='green'?state.green:state.coins,name=itemDetail.querySelector('h2')?.textContent||'Товар',visual=itemDetail.querySelector('.item-detail-visual>span')?.outerHTML||'<span class="warning-item-icon">📦</span>';fundsWarning(name,visual,required,balance,currency);return}const shown=storageSaveFailed?`⚠ Прогресс не сохранён. ${msg}`:msg;$('float-text').textContent=shown;$('float-text').classList.add('show');$('notice').textContent=shown;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('float-text').classList.remove('show'),storageSaveFailed?7000:3000)}
   const TOOL_CURSORS=['pointer','feed','watercare','clean','heal','guard','resource','harvest','friend-steal','friend-predator','friend-trash'];
   function setToolCursor(tool){const world=$('world');TOOL_CURSORS.forEach(name=>world.classList.remove(`cursor-${name}`));world.classList.remove('cursor-placement');if(placing&&placementCursor){world.style.setProperty('--placement-cursor',`url("${placementCursor}") 32 32, auto`);world.classList.add('cursor-placement')}else world.classList.add(`cursor-${TOOL_CURSORS.includes(tool)?tool:'pointer'}`)}
@@ -3042,9 +3027,9 @@
   $('messages').onclick=()=>{state.messages.forEach(m=>m.read=true);save();plain('Почта',state.messages.length?`<div class="mail-list">${state.messages.slice().reverse().map(m=>`<article><b>Телеграмма</b><p>${m.text}</p><small>${new Date(m.at).toLocaleString('ru-RU')}</small></article>`).join('')}</div>`:'<p>Писем нет.</p>')};$('gift').onclick=()=>{const today=localDay();if(state.lastGiftDay===today){notify('Сегодняшний подарок уже получен. Возвращайтесь завтра!');return}state.lastGiftDay=today;if(Math.random()<.5){state.items['Червяки']=(state.items['Червяки']||0)+1;save();render();notify('Ежедневный подарок: червяки × 1')}else{const available=FISH.filter(f=>f.cost>0&&f.level<=level()),f=available[Math.floor(Math.random()*available.length)]||FISH[0];state.inventory[f.id]=(state.inventory[f.id]||0)+1;save();render();notify(`Ежедневный подарок: малёк «${f.name}» × 1`)}};
   $('wallet').onclick=wallet;
   $('underwater-return').onclick=leaveUnderwater;
-  $('farm-name').addEventListener('keydown',e=>{if(visitingFriendId){e.preventDefault();return}if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}});
-  $('farm-name').addEventListener('blur',e=>{if(visitingFriendId)return;const name=e.currentTarget.textContent.replace(/\s+/g,' ').trim().slice(0,28)||'Моя ферма';e.currentTarget.textContent=name;try{localStorage.setItem(FARM_NAME_KEY,name)}catch{}notify('Название фермы сохранено')});
-  $('avatar-button').onclick=()=>{if(!visitingFriendId)$('avatar-input').click()};
+  $('farm-name').addEventListener('keydown',e=>{if(visitingFriendId||window.FishFarmerOnline?.telegramUser){e.preventDefault();return}if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}});
+  $('farm-name').addEventListener('blur',e=>{if(visitingFriendId||window.FishFarmerOnline?.telegramUser)return;const name=e.currentTarget.textContent.replace(/\s+/g,' ').trim().slice(0,28)||'Моя ферма';e.currentTarget.textContent=name;try{localStorage.setItem(FARM_NAME_KEY,name)}catch{}notify('Название фермы сохранено')});
+  $('avatar-button').onclick=()=>{if(!visitingFriendId&&!window.FishFarmerOnline?.telegramUser)$('avatar-input').click()};
   $('avatar-input').addEventListener('change',e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){notify('Выберите файл изображения');return}const reader=new FileReader();reader.onload=()=>{const source=new Image();source.onload=()=>{const canvas=document.createElement('canvas'),size=256;canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d'),scale=Math.max(size/source.width,size/source.height),w=source.width*scale,h=source.height*scale;ctx.drawImage(source,(size-w)/2,(size-h)/2,w,h);const data=canvas.toDataURL('image/jpeg',.88);try{localStorage.setItem(AVATAR_KEY,data)}catch{}setAvatar(data);notify('Фотография профиля установлена')};source.src=reader.result};reader.readAsDataURL(file);e.target.value=''});
   $('settings').onclick=()=>plain('Настройки','<p>Прогресс сохраняется автоматически.</p><button class="action-button" id="reset-game">Начать заново</button>');
   $('window-body').addEventListener('click',e=>{if(e.target.id==='reset-game'&&confirm('Удалить прогресс фермы и начать заново?')){state=newState();placing=null;placingGift=null;pendingItem=null;hideHeldItemCursor();save();close();render();notify('Новая ферма готова')}});
