@@ -1,0 +1,277 @@
+:root{
+  --tg-viewport-height:100svh;
+  --tg-viewport-stable-height:100svh;
+  --tg-safe-top:env(safe-area-inset-top,0px);
+  --tg-safe-right:env(safe-area-inset-right,0px);
+  --tg-safe-bottom:env(safe-area-inset-bottom,0px);
+  --tg-safe-left:env(safe-area-inset-left,0px)
+}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body.telegram-mini-app{padding:0;background:#58c3dc}
+.telegram-mini-app .game{
+  left:50%!important;
+  top:50%!important;
+  transform:translate(-50%,-50%) scale(var(--telegram-stage-scale-x,1),var(--telegram-stage-scale-y,1))!important;
+}
+
+/* Две мини-игры всегда расположены рядом: картинка, название, описание и кнопка. */
+.telegram-mini-app .entertainment-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  height:100%!important;
+  overflow:hidden!important;
+  overscroll-behavior:contain;
+}
+.telegram-mini-app .entertainment-card{
+  min-width:0;
+  min-height:0;
+  height:100%;
+  display:grid!important;
+  grid-template-rows:minmax(76px,1fr) 28px auto 42px!important;
+  gap:5px!important;
+  padding:6px 16px 8px!important;
+  border-right:2px solid #d8dce8!important;
+  border-bottom:0!important;
+}
+.telegram-mini-app .entertainment-card:last-child{border-right:0!important}
+.telegram-mini-app .entertainment-card>img{width:100%!important;height:100%!important;min-height:0!important;max-height:110px!important;object-fit:contain;align-self:center}
+.telegram-mini-app .entertainment-card>h2{margin:0;color:#1683a6;text-align:center;font-size:18px;line-height:28px;white-space:nowrap}
+.telegram-mini-app .entertainment-card>p{margin:0;overflow:auto;font-size:14px;line-height:1.25;overscroll-behavior:contain;touch-action:pan-y}
+.telegram-mini-app .entertainment-card>button{
+  position:static!important;
+  width:100%!important;
+  height:42px!important;
+  min-height:42px!important;
+  font-size:18px!important;
+}
+
+/* Окна мини-игр полностью помещаются в доступную высоту Telegram. */
+.telegram-mini-app .auction-lobby{
+  display:grid!important;
+  grid-template-rows:minmax(80px,34%) minmax(0,1fr) auto!important;
+  gap:6px!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.telegram-mini-app .auction-logo{
+  width:min(380px,70%)!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:155px!important;
+  justify-self:center!important;
+}
+.telegram-mini-app .auction-modes{
+  width:min(690px,100%)!important;
+  min-height:0!important;
+  gap:10px!important;
+}
+.telegram-mini-app .auction-mode{min-height:0!important;padding:7px 12px!important}
+.telegram-mini-app .auction-mode h2{margin:0 0 3px!important;font-size:20px!important}
+.telegram-mini-app .auction-prize{font-size:22px!important}
+.telegram-mini-app .auction-mode p{margin:3px 0!important;font-size:13px!important}
+.telegram-mini-app .auction-mode button{padding:6px 20px!important}
+.telegram-mini-app .auction-rules{margin:3px auto 0!important;font-size:12px!important}
+
+.telegram-mini-app .window.lottery-window{
+  --lottery-window-size:min(540px,90vw,88vh)!important;
+}
+.telegram-mini-app .lottery-window>h1{font-size:25px!important;margin-bottom:3px!important}
+.telegram-mini-app .lottery-window .lottery-panel{padding:0 8px 4px!important}
+.telegram-mini-app .lottery-window .lottery-heading{height:26px!important;flex-basis:26px!important;margin-bottom:3px!important}
+.telegram-mini-app .lottery-window .lottery-meadow{
+  --lottery-size:min(330px,calc(var(--lottery-window-size) - 145px))!important;
+  padding:9px 18px!important;
+}
+.telegram-mini-app .lottery-window .lottery-clover span:has(.lottery-clover-image){width:78px!important;height:78px!important}
+.telegram-mini-app .lottery-window .lottery-footer{height:38px!important;flex-basis:38px!important;margin-top:5px!important}
+.telegram-mini-app .lottery-window .lottery-retry{height:36px!important;padding:4px 22px!important}
+
+/* Заголовки и карточки пяти категорий декора используют одну сетку. */
+.telegram-mini-app .decor-category-headings,
+.telegram-mini-app .decor-category-grid{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:8px!important;
+}
+.telegram-mini-app .decor-category-column .decor-item{
+  height:156px!important;
+  min-height:156px!important;
+  padding:7px 4px!important;
+}
+.telegram-mini-app .decor-card-icon{min-height:58px!important;font-size:42px!important}
+.telegram-mini-app .decor-card-icon .decor-product-image{
+  width:64px!important;
+  height:54px!important;
+}
+.telegram-mini-app .decor-category-column .decor-item>b{margin:4px 0!important;font-size:13px!important}
+.telegram-mini-app .decor-category-column .decor-item>small{font-size:11px!important}
+
+/* Единая мобильная геометрия: окно использует доступную область, карточки —
+   собственные строки, а панель действий никогда не накладывается на контент. */
+.telegram-mini-app .shade{padding:clamp(8px,2vh,20px)!important}
+.telegram-mini-app .window{
+  max-height:calc(var(--tg-viewport-height) - clamp(16px,4vh,40px))!important;
+}
+.telegram-mini-app #window-body,
+.telegram-mini-app .catalog-shell,
+.telegram-mini-app .catalog,
+.telegram-mini-app .storage-panel,
+.telegram-mini-app .quick-tools,
+.telegram-mini-app .plain-panel{
+  min-height:0!important;
+}
+.telegram-mini-app .catalog,
+.telegram-mini-app .storage-panel,
+.telegram-mini-app .quick-tools,
+.telegram-mini-app .plain-panel{overflow-y:auto!important;overscroll-behavior:contain}
+
+.telegram-mini-app .quick-tool-card{
+  display:grid!important;
+  grid-template-rows:minmax(46px,1fr) auto auto minmax(28px,auto) 34px!important;
+  align-content:stretch!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.telegram-mini-app .quick-tool-card>span{min-height:0!important;height:auto!important}
+.telegram-mini-app .quick-tool-card>small{min-height:0!important;max-height:none!important;overflow:auto!important}
+.telegram-mini-app .quick-tool-card>button{
+  position:static!important;
+  width:100%!important;
+  height:34px!important;
+  min-height:34px!important;
+  margin:0!important;
+}
+
+.telegram-mini-app .storage-card-footer,
+.telegram-mini-app .storage-card-actions,
+.telegram-mini-app .resource-card-actions{
+  position:static!important;
+  inset:auto!important;
+  align-self:end!important;
+  margin:0!important;
+}
+.telegram-mini-app .storage-card>small,
+.telegram-mini-app .storage-card .storage-meta-slot{min-height:0!important;height:auto!important;overflow:auto!important}
+
+.telegram-mini-app .auction-mode{
+  display:grid!important;
+  grid-template-rows:auto auto auto auto 34px!important;
+  align-content:center!important;
+  min-height:0!important;
+}
+.telegram-mini-app .auction-mode>button{
+  position:static!important;
+  width:100%!important;
+  height:34px!important;
+  min-height:34px!important;
+  margin:0!important;
+}
+
+.telegram-mini-app .detail,
+.telegram-mini-app .item-detail,
+.telegram-mini-app .purchase-success,
+.telegram-mini-app .level-warning,
+.telegram-mini-app .funds-warning,
+.telegram-mini-app .gift-friend-dialog,
+.telegram-mini-app .gift-send-confirm{
+  max-height:calc(var(--tg-viewport-height) - 32px)!important;
+  overflow:hidden!important;
+}
+.telegram-mini-app .detail-content,
+.telegram-mini-app .item-detail-content,
+.telegram-mini-app .purchase-success-body,
+.telegram-mini-app .gift-friend-list{min-height:0!important;overflow:auto!important;overscroll-behavior:contain}
+.telegram-mini-app .detail-actions{
+  position:static!important;
+  flex:0 0 auto!important;
+  margin-top:auto!important;
+}
+
+/* Все девять клеверных кнопок обязаны помещаться в сетку 3 × 3. */
+.telegram-mini-app .lottery-window .lottery-meadow{
+  --lottery-size:min(300px,calc(var(--lottery-window-size) - 142px))!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-template-rows:repeat(3,minmax(0,1fr))!important;
+  gap:2px!important;
+  padding:7px 10px!important;
+  overflow:hidden!important;
+}
+.telegram-mini-app .lottery-window .lottery-clover{
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  padding:2px!important;
+  overflow:hidden!important;
+}
+.telegram-mini-app .lottery-window .lottery-clover span:has(.lottery-clover-image){
+  width:min(62px,100%)!important;
+  height:min(62px,100%)!important;
+  min-width:0!important;
+  min-height:0!important;
+}
+.telegram-mini-app .lottery-window .lottery-clover-image{width:100%!important;height:100%!important;object-fit:contain!important}
+
+/* Склад: основная и дополнительная навигация составляют одну строку. */
+.telegram-mini-app #window-body:has(>.storage-panel){
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  grid-template-rows:auto minmax(0,1fr)!important;
+  align-content:stretch!important;
+}
+.telegram-mini-app #window-body:has(>.storage-panel)>.storage-tabs{
+  position:static!important;
+  inset:auto!important;
+  width:auto!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0 4px!important;
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-self:end!important;
+  overflow:visible!important;
+  transform:none!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.telegram-mini-app #window-body:has(>.storage-panel)>.storage-tabs:first-child{grid-column:1}
+.telegram-mini-app #window-body:has(>.storage-panel)>.storage-fish-tabs{grid-column:2}
+.telegram-mini-app #window-body:has(>.storage-panel)>.storage-tabs>button{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  height:40px!important;
+  margin:0!important;
+  padding:7px clamp(7px,1vw,14px)!important;
+  border:2px solid #bfc9dc!important;
+  border-bottom:0!important;
+  border-radius:9px 9px 0 0!important;
+  background:#d4d8e5!important;
+  font-size:clamp(12px,1.15vw,16px)!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  transform:none!important;
+  box-shadow:none!important;
+}
+.telegram-mini-app #window-body:has(>.storage-panel)>.storage-tabs>button.active{
+  background:#fff!important;
+  color:#1683a6!important;
+}
+.telegram-mini-app #window-body:has(>.storage-panel)>.storage-panel{
+  grid-column:1/-1!important;
+  grid-row:2!important;
+  width:100%!important;
+  height:100%!important;
+}
+
+/* Основная сцена Telegram статична: без увеличения и перетаскивания. */
+.telegram-mini-app .pan-scene{
+  --scene-scale:1!important;
+  --pan-x:0px!important;
+  --pan-y:0px!important;
+  transform:translate(0,0) scale(1)!important;
+  cursor:default!important;
+  touch-action:manipulation!important;
+  will-change:auto!important;
+}

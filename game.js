@@ -1597,10 +1597,10 @@
       if(image)image.src=encodeURI(`${root}/${file}`);
     });
   }
-  function sceneScale(){return 1.35}
+  function sceneScale(){return document.body.classList.contains('telegram-mini-app')?1:1.35}
   function clampScenePan(){const scale=sceneScale(),maxX=world.clientWidth*(scale-1)/2,maxY=world.clientHeight*(scale-1)/2;scenePan.x=Math.max(-maxX,Math.min(maxX,scenePan.x));scenePan.y=Math.max(-maxY,Math.min(maxY,scenePan.y));panScene.style.setProperty('--scene-scale',scale.toFixed(4));panScene.style.setProperty('--pan-x',`${scenePan.x}px`);panScene.style.setProperty('--pan-y',`${scenePan.y}px`)}
   function sceneEditorActive(){return [...panScene.classList].some(name=>name.endsWith('-editing'))}
-  panScene.addEventListener('pointerdown',e=>{if(e.button!==0||sceneEditorActive())return;scenePan.pointer=e.pointerId;scenePan.startX=e.clientX;scenePan.startY=e.clientY;scenePan.originX=scenePan.x;scenePan.originY=scenePan.y;scenePan.moved=false});
+  panScene.addEventListener('pointerdown',e=>{if(document.body.classList.contains('telegram-mini-app')||e.button!==0||sceneEditorActive())return;scenePan.pointer=e.pointerId;scenePan.startX=e.clientX;scenePan.startY=e.clientY;scenePan.originX=scenePan.x;scenePan.originY=scenePan.y;scenePan.moved=false});
   document.addEventListener('pointermove',e=>{if(scenePan.pointer!==e.pointerId)return;const dx=e.clientX-scenePan.startX,dy=e.clientY-scenePan.startY;if(!scenePan.moved&&Math.hypot(dx,dy)<6)return;scenePan.moved=true;panScene.classList.add('dragging');scenePan.x=scenePan.originX+dx;scenePan.y=scenePan.originY+dy;clampScenePan();e.preventDefault()});
   function stopScenePan(e){if(scenePan.pointer!==e.pointerId)return;if(scenePan.moved&&e.type==='pointerup'){scenePan.suppressClick=true;setTimeout(()=>{scenePan.suppressClick=false},0)}scenePan.pointer=null;scenePan.moved=false;panScene.classList.remove('dragging')}
   document.addEventListener('pointerup',stopScenePan);document.addEventListener('pointercancel',stopScenePan);window.addEventListener('resize',clampScenePan);clampScenePan();
