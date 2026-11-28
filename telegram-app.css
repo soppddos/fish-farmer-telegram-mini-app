@@ -9,12 +9,31 @@
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
 body.telegram-mini-app{padding:0;background:#58c3dc}
 .telegram-mini-app .game{
-  left:calc(50% + (var(--tg-safe-left) - var(--tg-safe-right))/2)!important;
-  top:calc(50% + (var(--tg-safe-top) - var(--tg-safe-bottom))/2)!important;
+  left:50%!important;
+  top:50%!important;
   transform:translate(-50%,-50%) scale(var(--telegram-stage-scale-x,1),var(--telegram-stage-scale-y,1))!important;
 }
-.telegram-rotate-notice{display:none;position:fixed;z-index:99999;inset:0;align-items:center;justify-content:center;padding:28px;background:linear-gradient(#28c2ed,#087fb6);color:#fff;text-align:center}
-.telegram-rotate-notice div{max-width:360px;padding:25px;border:4px solid #d9f7ff;border-radius:20px;background:#0d769fd9;box-shadow:0 12px 35px #06384f88}
-.telegram-rotate-notice b,.telegram-rotate-notice span{display:block}.telegram-rotate-notice b{font-size:25px;margin-bottom:10px}.telegram-rotate-notice span{font-size:16px;line-height:1.4}
-body.telegram-mini-app.telegram-portrait .telegram-rotate-notice{display:flex}
-@media (orientation:landscape){body.telegram-mini-app .telegram-rotate-notice{display:none}}
+
+/* В Mini App список развлечений прокручивается внутри окна. */
+.telegram-mini-app .entertainment-grid{
+  display:block!important;
+  height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-gutter:stable;
+}
+.telegram-mini-app .entertainment-card{
+  min-height:630px;
+  display:grid!important;
+  grid-template-rows:320px auto auto 64px!important;
+  gap:10px!important;
+  border-right:0!important;
+  border-bottom:2px solid #d8dce8;
+}
+.telegram-mini-app .entertainment-card:last-child{border-bottom:0}
+.telegram-mini-app .entertainment-card>img{min-height:0!important;object-fit:contain}
+.telegram-mini-app .entertainment-card>h2{margin:0;color:#1683a6;text-align:center;font-size:26px}
+.telegram-mini-app .entertainment-card>p{font-size:18px;line-height:1.45}

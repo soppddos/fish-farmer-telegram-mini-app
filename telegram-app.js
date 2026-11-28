@@ -21,17 +21,10 @@
   }
 
   function applyStageScale() {
-    const styles=getComputedStyle(root);
-    const number=name=>parseFloat(styles.getPropertyValue(name))||0;
-    const usableWidth=Math.max(1,window.innerWidth-number('--tg-safe-left')-number('--tg-safe-right'));
-    const usableHeight=Math.max(1,(telegram?.viewportHeight||window.innerHeight)-number('--tg-safe-top')-number('--tg-safe-bottom'));
-    root.style.setProperty('--telegram-stage-scale-x',String(usableWidth/1600));
-    root.style.setProperty('--telegram-stage-scale-y',String(usableHeight/800));
-  }
-
-  function updateOrientation() {
-    const portrait = window.innerHeight > window.innerWidth;
-    document.body.classList.toggle('telegram-portrait', portrait);
+    const viewportWidth=Math.max(1,window.innerWidth);
+    const viewportHeight=Math.max(1,telegram?.viewportHeight||window.innerHeight);
+    root.style.setProperty('--telegram-stage-scale-x',String(viewportWidth/1600));
+    root.style.setProperty('--telegram-stage-scale-y',String(viewportHeight/800));
   }
 
   if (telegram) {
@@ -50,12 +43,10 @@
   applyViewport();
   applySafeArea();
   applyStageScale();
-  updateOrientation();
   window.addEventListener('resize', () => {
     applyViewport();
     applySafeArea();
     applyStageScale();
-    updateOrientation();
   }, {passive:true});
 
   document.addEventListener('touchmove', event => {
