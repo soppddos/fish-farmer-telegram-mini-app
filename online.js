@@ -8,6 +8,7 @@
   const initData=telegram?.initData||'';
   const telegramUser=telegram?.initDataUnsafe?.user||null;
   let saveTimer=null;
+  let pendingFarmState=null;
 
   async function call(action,payload={}){
     if(!initData)throw new Error('Откройте игру через Telegram');
@@ -48,8 +49,12 @@
   function scheduleSave(farmState){
     if(!initData||!farmState)return;
     clearTimeout(saveTimer);
-    const snapshot=JSON.parse(JSON.stringify(farmState));
-    saveTimer=setTimeout(()=>call('save',{farmState:snapshot}).catch(error=>console.error('Не удалось синхронизировать ферму',error)),900);
+    pendingFarmState=farmState;
+    saveTimer=setTimeout(()=>{
+      const snapshot=JSON.parse(JSON.stringify(pendingFarmState));
+      pendingFarmState=null;
+      call('save',{farmState:snapshot}).catch(error=>console.error('Не удалось синхронизировать ферму',error));
+    },900);
   }
 
   window.FishFarmerOnline={
@@ -63,7 +68,7 @@
 
   ready.finally(()=>{
     const script=document.createElement('script');
-    script.src='game.js?v=20261128-online-1';
+    script.src='game.js?v=20261129-performance-1';
     document.body.appendChild(script);
   });
 })();

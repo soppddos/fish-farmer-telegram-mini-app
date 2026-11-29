@@ -3048,7 +3048,33 @@
       }
     }
     if(now-state.lastEvent>=30*60000){state.lastEvent=now;changed=true;const occupied=Array.from({length:18},(_,i)=>{const entry=state.fish[i]||state.growingGifts[i];return entry&&isUnlocked(i)&&now-entry.at>=60*60000?i:null}).filter(Number.isInteger);if(occupied.length&&Math.random()<.08){const candidates=occupied.filter(i=>!state.trash.includes(i)&&!state.predator.includes(i)&&!(state.cleanUntil[i]>now));if(candidates.length){const i=candidates[Math.floor(Math.random()*candidates.length)],fish=state.fish[i],gift=state.growingGifts[i],name=fish?fishBy(fish.id).name:giftBy(gift.id).name;state.trash.push(i);state.trashSince[i]=now;state.cellWater[i]=Math.max(20,state.cellWater[i]-12);state.messages.push({at:now,read:false,text:`В клетке с объектом «${name}» появился мусор. Очистите клетку.`});notify('В пруду появился мусор!')}}}
-    if(changed)save()}
+    if(changed)save();return changed}
+  function updateLiveFarmStatus(){
+    let needsRender=false;
+    document.querySelectorAll('.tile[data-cell]').forEach(tile=>{
+      const index=Number(tile.dataset.cell);
+      if(!Number.isInteger(index))return;
+      const fishEntry=state.fish[index],giftEntry=!fishEntry&&state.growingGifts[index];
+      if(fishEntry){
+        const stage=growthStage(fishEntry),animal=tile.querySelector('.animal');
+        if(!animal||!animal.classList.contains(`growth-stage-${stage}`)){needsRender=true;return}
+        const growth=growthPercent(fishEntry),labels=tile.querySelectorAll('.fish-status > b'),bar=tile.querySelector('.growth-bar > em');
+        if(labels[1])labels[1].textContent=`Прогресс [${fishEntry.pollutedAt?'остановлен':stage===3?'готово':remaining(growthRemainingMs(fishEntry)/1000)}] ${growth}%`;
+        if(bar)bar.style.width=`${growth}%`;
+        return;
+      }
+      if(giftEntry){
+        const gift=giftBy(giftEntry.id);
+        if(!gift)return;
+        const progress=giftGrowthPercent(giftEntry,gift),stage=progress>=100?3:progress>=50?2:1,visual=tile.querySelector('.growing-gift');
+        if(!visual||!visual.classList.contains(`gift-growth-stage-${stage}`)){needsRender=true;return}
+        const elapsed=giftGrowthElapsed(giftEntry)/1000,left=Math.max(0,gift.grow-elapsed),labels=tile.querySelectorAll('.gift-status > b'),bar=tile.querySelector('.growth-bar > em');
+        if(labels[1])labels[1].textContent=`Прогресс [${giftEntry.pollutedAt?'остановлен':progress>=100?'готово':remaining(left)}] ${progress}%`;
+        if(bar)bar.style.width=`${progress}%`;
+      }
+    });
+    return needsRender;
+  }
   document.addEventListener('keydown',e=>{if($('shade').classList.contains('hidden'))return;if(e.key==='Escape'){if(!dismissTopDetail())close();return}if(e.key!=='Tab')return;const topPanel=[...$('window-body').querySelectorAll('.detail,.auction-confirm,.auction-result,.lottery-result')].at(-1),scope=topPanel||$('window'),focusable=[...scope.querySelectorAll('button:not([disabled]),input:not([disabled]),[tabindex="0"]')].filter(el=>el.offsetParent!==null);if(!focusable.length){e.preventDefault();scope.focus();return}const first=focusable[0],last=focusable[focusable.length-1];if(!scope.contains(document.activeElement)){e.preventDefault();(e.shiftKey?last:first).focus()}else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
   const markFarmActive=()=>{state.lastActiveAt=Date.now();save()};
   document.addEventListener('visibilitychange',()=>{
@@ -3057,5 +3083,11 @@
   });
   window.addEventListener('pagehide',markFarmActive);
   setInterval(()=>{if(!document.hidden)markFarmActive()},60*1000);
-  render();setInterval(()=>{eventTick();render()},1000);
+  let lastFullRender=Date.now();
+  render();setInterval(()=>{
+    if(document.hidden)return;
+    const changed=eventTick();
+    const now=Date.now();
+    if(changed||updateLiveFarmStatus()||now-lastFullRender>=30000){render();lastFullRender=now}
+  },1000);
 })();
