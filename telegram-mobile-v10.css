@@ -113,8 +113,16 @@ body.telegram-mini-app{padding:0;background:#58c3dc}
 .telegram-mini-app .tabs{flex-wrap:nowrap!important;overflow-x:auto}
 .telegram-mini-app .tabs button{padding:10px 17px;font-size:16px}
 .telegram-mini-app .plain-panel{flex:1;min-height:0;height:auto;overflow:auto}
-.telegram-mini-app .detail{max-width:calc(100% - 32px)!important;max-height:calc(100% - 20px)!important}
-.telegram-mini-app .item-detail,.telegram-mini-app .purchase-success{height:470px!important;width:620px!important}
+.telegram-mini-app .detail{width:610px!important;height:470px!important;max-width:calc(100% - 32px)!important;max-height:calc(100% - 20px)!important}
+.telegram-mini-app .item-detail{height:470px!important;width:620px!important}
+.telegram-mini-app .purchase-success,
+.telegram-mini-app .purchase-success.fish-purchase-success{width:520px!important;height:330px!important}
+.telegram-mini-app .level-warning,.telegram-mini-app .funds-warning{width:450px!important;height:360px!important}
+.telegram-mini-app .gift-item-detail,.telegram-mini-app .gift-recipient-detail,
+.telegram-mini-app .gift-friend-dialog,.telegram-mini-app .gift-send-confirm{width:450px!important}
+.telegram-mini-app .detail-content{grid-template-columns:44% 56%!important}
+.telegram-mini-app .item-detail-content{grid-template-columns:44% 56%!important;grid-template-rows:1fr!important}
+.telegram-mini-app .quick-tools,.telegram-mini-app .coin-packs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .telegram-mini-app .window.compact-window{width:480px!important;height:330px!important}
 .telegram-mini-app .window.auction-window{width:690px!important;height:650px!important}
 .telegram-mini-app .auction-lobby{display:block;height:100%;overflow:auto}
