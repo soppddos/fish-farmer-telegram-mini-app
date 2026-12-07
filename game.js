@@ -903,9 +903,9 @@
   function setAvatar(src){const image=$('avatar-image'),placeholder=$('avatar-placeholder');if(src){image.src=src;image.classList.add('visible');placeholder.classList.add('hidden')}else{image.removeAttribute('src');image.classList.remove('visible');placeholder.classList.remove('hidden')}}
   function showFriendAvatar(friend){const button=$('avatar-button'),placeholder=$('avatar-placeholder');setAvatar(friend.avatarUrl||null);placeholder.textContent=friend.avatar||'👤';button.setAttribute('aria-label',`Фотография игрока ${friend.name}`);button.title=`Фотография игрока ${friend.name}`;button.setAttribute('aria-disabled','true')}
   function restorePlayerProfile(){
-    const button=$('avatar-button'),placeholder=$('avatar-placeholder'),farmName=$('farm-name'),telegramUser=window.FishFarmerOnline?.telegramUser;
+    const button=$('avatar-button'),placeholder=$('avatar-placeholder'),farmName=$('farm-name'),telegramUser=window.FishFarmerOnline?.telegramUser,onlineProfile=window.FishFarmerOnline?.profile||{};
     placeholder.textContent='👩🏻‍🌾';button.removeAttribute('aria-label');button.removeAttribute('aria-disabled');
-    if(telegramUser){const display=telegramUser.username?`@${telegramUser.username}`:[telegramUser.first_name,telegramUser.last_name].filter(Boolean).join(' ')||'Моя ферма';farmName.textContent=display;farmName.contentEditable='false';button.title='Фотография Telegram';button.setAttribute('aria-disabled','true');setAvatar(telegramUser.photo_url||null);return}
+    if(telegramUser||onlineProfile?.photo_url){const user=telegramUser||onlineProfile;const display=user.username?`@${user.username}`:[user.first_name,user.last_name].filter(Boolean).join(' ')||onlineProfile.display_name||'Моя ферма';farmName.textContent=display;farmName.contentEditable='false';button.title='Фотография Telegram';button.setAttribute('aria-disabled','true');setAvatar(user.photo_url||onlineProfile.photo_url||null);return}
     try{farmName.textContent=localStorage.getItem(FARM_NAME_KEY)||'Моя ферма'}catch{farmName.textContent='Моя ферма'}
     farmName.contentEditable='true';button.title='Выбрать фотографию';let source=null;try{source=localStorage.getItem(AVATAR_KEY)}catch{}setAvatar(source)
   }

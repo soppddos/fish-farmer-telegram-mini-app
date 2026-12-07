@@ -9,6 +9,7 @@
   const telegramUser=telegram?.initDataUnsafe?.user||null;
   let saveTimer=null;
   let pendingFarmState=null;
+  let onlineProfile=null;
 
   async function call(action,payload={}){
     if(!initData)throw new Error('Откройте игру через Telegram');
@@ -35,6 +36,7 @@
     try{
       const result=await call('bootstrap',{farmState:localFarm()});
       const player=result.player||null;
+      onlineProfile=player;
       if(player?.farm_state&&Object.keys(player.farm_state).length){
         localStorage.setItem(SAVE_KEY,JSON.stringify(player.farm_state));
       }
@@ -60,6 +62,7 @@
   window.FishFarmerOnline={
     ready,
     telegramUser,
+    get profile(){return onlineProfile||(()=>{try{return JSON.parse(localStorage.getItem(PROFILE_KEY))||null}catch{return null}})()},
     get enabled(){return !!initData},
     search:username=>call('search',{username}),
     getFriend:telegramId=>call('friend',{telegramId}),
