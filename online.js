@@ -68,7 +68,7 @@
 
   ready.finally(()=>{
     const script=document.createElement('script');
-    script.src='game.js?v=20261129-performance-1';
+    script.src='game.js?v=20261207-mobile-density-1';
     document.body.appendChild(script);
   });
 })();

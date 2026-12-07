@@ -1576,7 +1576,9 @@
     const item=preview||equipped||DECOR.find(item=>item.category==='Фон'&&item.base);
     applyBackgroundAtmosphere(item?.name||'Стандартный фон');
     const folder=item?.folder||'Стандартный фон',root=`assets/декорации/${folder}`;
-    panScene.style.backgroundImage=`url("${encodeURI(`${root}/вода.png`)}")`;
+    const waterImage=`url("${encodeURI(`${root}/вода.png`)}")`;
+    document.body.style.backgroundImage='';
+    panScene.style.backgroundImage=waterImage;
     Object.entries(BACKGROUND_SCENE_FILES).forEach(([key,file])=>{
       const image=document.querySelector(`[data-main-scene-object="${key}"] img`);
       if(image)image.src=encodeURI(`${root}/${file}`);

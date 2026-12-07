@@ -11,7 +11,14 @@ body.telegram-mini-app{padding:0;background:#58c3dc}
 .telegram-mini-app .game{
   left:50%!important;
   top:50%!important;
+  width:var(--telegram-stage-width,1600px)!important;
+  height:var(--telegram-stage-height,800px)!important;
+  min-height:var(--telegram-stage-height,800px)!important;
   transform:translate(-50%,-50%) scale(var(--telegram-stage-scale,1))!important;
+}
+.telegram-mini-app .game>.world{
+  height:calc(var(--telegram-stage-height,800px) - 64px)!important;
+  min-height:calc(var(--telegram-stage-height,800px) - 64px)!important;
 }
 
 /* Две мини-игры всегда расположены рядом: картинка, название, описание и кнопка. */
@@ -274,4 +281,130 @@ body.telegram-mini-app{padding:0;background:#58c3dc}
   cursor:default!important;
   touch-action:manipulation!important;
   will-change:auto!important;
+}
+
+/* Landscape Telegram keeps the browser window size, but uses the browser game's
+   dense card geometry so that more than one product row is visible. */
+body.telegram-mini-app{
+  background:#20bfe2!important;
+}
+@media (orientation:landscape) and (max-height:700px){
+  .telegram-mini-app{
+    --card-height:104px;
+    --storage-card-height:112px;
+    --product-icon-size:38px;
+    --storage-icon-size:42px;
+    --storage-meta-height:16px;
+    --storage-footer-height:28px;
+  }
+  .telegram-mini-app .catalog{
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    grid-auto-rows:104px!important;
+    gap:0!important;
+    padding:6px 12px 12px 6px!important;
+  }
+  .telegram-mini-app .product,
+  .telegram-mini-app .product.unified-product,
+  .telegram-mini-app .product.addon-product{
+    height:104px!important;
+    min-height:104px!important;
+    padding:3px 4px!important;
+    gap:1px!important;
+    overflow:hidden!important;
+  }
+  .telegram-mini-app .product.unified-product,
+  .telegram-mini-app .product.addon-product{
+    grid-template-rows:38px 23px 12px 22px 9px!important;
+    align-content:start!important;
+  }
+  .telegram-mini-app .product .product-icon,
+  .telegram-mini-app .unified-product .product-icon,
+  .telegram-mini-app .addon-product .product-icon{
+    width:38px!important;
+    height:38px!important;
+    min-height:38px!important;
+    font-size:30px!important;
+  }
+  .telegram-mini-app .product .product-icon img,
+  .telegram-mini-app .product .product-icon .fish-sprite,
+  .telegram-mini-app .product .product-icon .supply-icon,
+  .telegram-mini-app .product .product-icon .addon-icon,
+  .telegram-mini-app .product .product-icon .decor-product-image,
+  .telegram-mini-app .product .product-icon .gift-placeholder-image{
+    width:38px!important;
+    height:38px!important;
+    max-width:38px!important;
+    max-height:38px!important;
+    object-fit:contain!important;
+  }
+  .telegram-mini-app .product>b,
+  .telegram-mini-app .unified-product>b{
+    height:23px!important;
+    min-height:23px!important;
+    font-size:11px!important;
+    line-height:1.05!important;
+  }
+  .telegram-mini-app .product small,
+  .telegram-mini-app .product .product-meta-slot,
+  .telegram-mini-app .product .product-level-slot{min-height:0!important;font-size:9px!important;line-height:11px!important}
+  .telegram-mini-app .product .price,
+  .telegram-mini-app .product .product-currency,
+  .telegram-mini-app .product .product-price-slot{min-height:0!important;font-size:12px!important;line-height:18px!important}
+  .telegram-mini-app .product .product-currency img,
+  .telegram-mini-app .product .product-price-slot img{width:15px!important;height:15px!important}
+
+  .telegram-mini-app .storage-panel,
+  .telegram-mini-app .storage-panel-compact,
+  .telegram-mini-app .storage-panel:has(.stored-catch){
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    grid-auto-rows:112px!important;
+    gap:4px!important;
+    padding:6px!important;
+  }
+  .telegram-mini-app .storage-panel .storage-card,
+  .telegram-mini-app .storage-panel-compact .storage-card,
+  .telegram-mini-app .storage-panel:has(.stored-catch) .storage-card{
+    height:112px!important;
+    min-height:112px!important;
+    padding:3px!important;
+    font-size:10px!important;
+  }
+  .telegram-mini-app .storage-card .storage-fish,
+  .telegram-mini-app .storage-card .storage-item-icon,
+  .telegram-mini-app .storage-card .storage-fish .fish-sprite,
+  .telegram-mini-app .storage-card .storage-item-icon img{
+    width:42px!important;
+    height:42px!important;
+    min-height:42px!important;
+    flex-basis:42px!important;
+    max-width:42px!important;
+    max-height:42px!important;
+  }
+  .telegram-mini-app .storage-card b{font-size:11px!important;line-height:12px!important}
+  .telegram-mini-app .storage-card p,
+  .telegram-mini-app .storage-card small{margin:0!important;min-height:0!important;font-size:9px!important;line-height:11px!important}
+  .telegram-mini-app .storage-card button{min-height:24px!important;height:24px!important;padding:2px 6px!important;font-size:9px!important}
+
+  .telegram-mini-app .decor-category-column .decor-item{
+    height:108px!important;
+    min-height:108px!important;
+    padding:3px!important;
+  }
+  .telegram-mini-app .decor-card-icon{height:42px!important;min-height:42px!important;font-size:30px!important}
+  .telegram-mini-app .decor-card-icon .decor-product-image{width:48px!important;height:40px!important}
+  .telegram-mini-app .decor-category-column .decor-item>b{margin:2px 0!important;font-size:10px!important}
+  .telegram-mini-app .decor-category-column .decor-item>small{font-size:9px!important}
+
+  .telegram-mini-app .quick-tools{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;padding:6px!important}
+  .telegram-mini-app .quick-tool-card{min-height:108px!important;height:108px!important;padding:4px!important;gap:2px!important;grid-template-rows:34px 16px 18px 26px!important}
+  .telegram-mini-app .quick-tool-card>span,
+  .telegram-mini-app .quick-tool-card>span img{width:34px!important;height:34px!important;font-size:30px!important}
+  .telegram-mini-app .quick-tool-card>strong{font-size:11px!important;line-height:13px!important}
+  .telegram-mini-app .quick-tool-card>small{font-size:9px!important;line-height:10px!important}
+  .telegram-mini-app .quick-tool-card>button{height:26px!important;min-height:26px!important;font-size:9px!important}
+
+  .telegram-mini-app .plain-panel{padding:12px!important;font-size:13px!important}
+  .telegram-mini-app .plain-panel h2{margin:4px 0 8px!important;font-size:20px!important}
+  .telegram-mini-app .plain-panel p,
+  .telegram-mini-app .plain-panel li{line-height:1.35!important;margin:6px 0!important}
 }

@@ -24,7 +24,11 @@
     const viewportWidth=Math.max(1,window.innerWidth);
     const viewportHeight=Math.max(1,telegram?.viewportHeight||window.innerHeight);
     const stageScale=Math.min(viewportWidth/1600,viewportHeight/800);
+    const stageWidth=Math.max(1600,viewportWidth/stageScale);
+    const stageHeight=Math.max(800,viewportHeight/stageScale);
     root.style.setProperty('--telegram-stage-scale',String(stageScale));
+    root.style.setProperty('--telegram-stage-width',`${stageWidth}px`);
+    root.style.setProperty('--telegram-stage-height',`${stageHeight}px`);
   }
 
   if (telegram) {
