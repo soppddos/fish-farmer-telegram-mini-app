@@ -33,6 +33,9 @@ body.telegram-mini-app{padding:0;background:#58c3dc}
 }
 .telegram-mini-app .editors-menu{top:calc(18% + 80px)!important}
 
+.telegram-mini-app .pan-scene:not(.floating-decor-editing)
+  #floating-decor-layer:not(.previewing) .floating-decor-motion{pointer-events:none}
+
 /* A wide touch viewport must not enlarge the pond past its design width. */
 @media (orientation:landscape) and (pointer:coarse){
   .telegram-mini-app .pan-scene #pond{
