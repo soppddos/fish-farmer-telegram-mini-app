@@ -31,6 +31,17 @@ body.telegram-mini-app{padding:0;background:#58c3dc}
   touch-action:manipulation!important;
   will-change:auto!important;
 }
+.telegram-mini-app .editors-menu{top:calc(18% + 80px)!important}
+
+/* A wide touch viewport must not enlarge the pond past its design width. */
+@media (orientation:landscape) and (pointer:coarse){
+  .telegram-mini-app .pan-scene #pond{
+    --field-fit:var(--telegram-field-fit,1);
+    transform:translate(var(--field-x,0px),var(--field-y,0px))
+      translateY(calc(-50% * (1 - var(--field-fit))))
+      scale(calc(var(--field-scale,1) * var(--field-fit)));
+  }
+}
 
 /* Склад: основная и дополнительная навигация составляют одну строку. */
 .telegram-mini-app #window-body:has(>.storage-panel){

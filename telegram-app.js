@@ -29,6 +29,7 @@
     root.style.setProperty('--telegram-stage-scale',String(stageScale));
     root.style.setProperty('--telegram-stage-width',`${stageWidth}px`);
     root.style.setProperty('--telegram-stage-height',`${stageHeight}px`);
+    root.style.setProperty('--telegram-field-fit',String(1600/stageWidth));
     const dialogScale=Math.min(1,viewportHeight*.94/720,viewportWidth*.94/970);
     root.style.setProperty('--tg-dialog-scale',String(dialogScale));
   }

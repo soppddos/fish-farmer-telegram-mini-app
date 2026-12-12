@@ -105,7 +105,7 @@
     {name:'Деревянная шлюпка',icon:'<img class="decor-product-image" src="assets/декорации/плот/деревянная%20шлюпка.png" alt="Деревянная шлюпка">',image:'assets/декорации/плот/деревянная шлюпка.png',price:51000,green:11,category:'Плавучий объект'},
     {name:'Гандола',icon:'<img class="decor-product-image" src="assets/декорации/плот/Гандола.png" alt="Гандола">',image:'assets/декорации/плот/Гандола.png',price:55000,green:12,category:'Плавучий объект'},
     {name:'Черная жемчужина',icon:'<img class="decor-product-image" src="assets/декорации/плот/Черная%20жемчужина.png" alt="Черная жемчужина">',image:'assets/декорации/плот/Черная жемчужина.png',price:59000,green:13,category:'Плавучий объект'},
-    {name:'Плавающий шаттл',icon:'<img class="decor-product-image" src="assets/декорации/плот/плавающий%20шаттл.png" alt="Плавающий шаттл">',image:'assets/декорации/плот/плавающий шаттл.png',price:59000,green:13,category:'Плавучий объект'},
+    {name:'Плавающий шаттл',icon:'<img class="decor-product-image" src="assets/декорации/плот/Плавающий%20шаттл.png" alt="Плавающий шаттл">',image:'assets/декорации/плот/Плавающий шаттл.png',price:59000,green:13,category:'Плавучий объект'},
     {name:'Зимний корабль',icon:'<img class="decor-product-image" src="assets/декорации/плот/Зимний%20корабль.png" alt="Зимний корабль">',image:'assets/декорации/плот/Зимний корабль.png',price:63000,green:14,category:'Плавучий объект'},
     {name:'Дракон',icon:'<img class="decor-product-image" src="assets/декорации/фонтаны/Дракон.png" alt="Дракон">',image:'assets/декорации/фонтаны/Дракон.png',price:85000,green:17,category:'Водопад'},
     {name:'Радужный',icon:'<img class="decor-product-image" src="assets/декорации/фонтаны/Радужный.png" alt="Радужный">',image:'assets/декорации/фонтаны/Радужный.png',price:94000,green:18,category:'Водопад'},
@@ -150,18 +150,44 @@
   const friendBy=id=>FRIENDS.find(friend=>friend.id===id);
   let visitingFriendId=null;
   let friendSearchSequence=0;
+  let friendVisitSequence=0;
   async function renderFriendsDrawer(query=''){
     const list=$('friends-list');if(!list)return;
     const username=String(query).trim().replace(/^@/,'');
-    if(!username){FRIENDS=[];list.innerHTML='<p class="friends-empty">Введите @username игрока</p>';requestAnimationFrame(()=>list._updateFriendsScroll?.());return}
     const sequence=++friendSearchSequence;
-    list.innerHTML='<p class="friends-empty">Ищем игрока…</p>';
+    const showMessage=message=>{
+      const status=document.createElement('p');
+      status.className='friends-empty';
+      status.textContent=message;
+      list.replaceChildren(status);
+    };
+    if(!username){FRIENDS=[];showMessage('Введите @username игрока');requestAnimationFrame(()=>list._updateFriendsScroll?.());return}
+    showMessage('Ищем игрока…');
     try{
       const result=await window.FishFarmerOnline?.search(username);
       if(sequence!==friendSearchSequence)return;
       FRIENDS=(result?.players||[]).map(player=>({id:String(player.telegram_id),telegramId:player.telegram_id,username:player.username,name:player.display_name||`@${player.username}`,avatarUrl:player.photo_url||'',avatar:'👤',level:player.level||0}));
-      list.innerHTML=FRIENDS.length?FRIENDS.map(friend=>`<button type="button" class="friend-card" data-visit-friend="${friend.id}"><span class="friend-card-avatar">${friend.avatarUrl?`<img src="${friend.avatarUrl}" alt="">`:friend.avatar}</span><span><b>${friend.username?`@${friend.username}`:friend.name}</b><small>${friend.level} уровень · ферма игрока</small></span><i class="friend-card-arrow" aria-hidden="true">›</i></button>`).join(''):'<p class="friends-empty">Игрок не найден или ещё не запускал игру</p>';
-    }catch(error){if(sequence===friendSearchSequence)list.innerHTML=`<p class="friends-empty">${error.message||'Поиск временно недоступен'}</p>`}
+      if(FRIENDS.length){
+        list.replaceChildren(...FRIENDS.map(friend=>{
+          const button=document.createElement('button');
+          button.type='button';
+          button.className='friend-card';
+          button.dataset.visitFriend=friend.id;
+          button.innerHTML='<span class="friend-card-avatar"></span><span><b></b><small></small></span><i class="friend-card-arrow" aria-hidden="true">›</i>';
+          button.querySelector('b').textContent=friend.username?`@${friend.username}`:friend.name;
+          button.querySelector('small').textContent=`${friend.level} уровень · ферма игрока`;
+          const avatar=button.firstElementChild;
+          avatar.textContent=friend.avatar;
+          if(friend.avatarUrl){
+            const image=new Image();
+            image.alt='';
+            image.addEventListener('load',()=>avatar.replaceChildren(image),{once:true});
+            image.src=friend.avatarUrl;
+          }
+          return button;
+        }));
+      }else showMessage('Игрок не найден или ещё не запускал игру');
+    }catch(error){if(sequence===friendSearchSequence)showMessage(error.message||'Поиск временно недоступен')}
     requestAnimationFrame(()=>list._updateFriendsScroll?.());
   }
   function initFriendsScroll(){
@@ -180,17 +206,25 @@
   }
   async function visitFriendFarm(id){
     const friend=friendBy(id);if(!friend)return;
+    const sequence=++friendVisitSequence;
     let remote;
-    try{remote=await window.FishFarmerOnline?.getFriend(friend.telegramId)}catch(error){notify(error.message||'Не удалось открыть ферму');return}
-    if(!remote?.player?.farm_state){notify('Ферма игрока пока недоступна');return}
+    try{remote=await window.FishFarmerOnline?.getFriend(friend.telegramId)}catch(error){if(sequence===friendVisitSequence)notify(error.message||'Не удалось открыть ферму');return}
+    if(sequence!==friendVisitSequence)return;
+    const farm=remote?.player?.farm_state;
+    const arrays=['fish','growingGifts','unlockedCells','trash','predator','messages','cellWater'];
+    const maps=['addons','decorTimers','decorEquipped','items','cleanUntil','trashSince'];
+    if(!arrays.every(key=>Array.isArray(farm?.[key]))||!maps.every(key=>farm[key]&&typeof farm[key]==='object')){
+      notify('Ферма игрока пока недоступна');return;
+    }
     if(visitingFriendId)leaveFriendFarm(false);
     friend.name=remote.player.display_name||friend.name;friend.username=remote.player.username||friend.username;friend.avatarUrl=remote.player.photo_url||friend.avatarUrl;
-    playerState=state;state=remote.player.farm_state;visitingFriendId=friend.id;setFriendsDrawer(false);close();pendingItem=null;placing=null;placingGift=null;mode='pointer';hideHeldItemCursor();hideMoveFishCursor();
+    playerState=state;state=farm;visitingFriendId=friend.id;setFriendsDrawer(false);close();pendingItem=null;placing=null;placingGift=null;mode='pointer';hideHeldItemCursor();hideMoveFishCursor();
     $('world').classList.add('visiting-friend');$('world').dataset.friendFarm=friend.id;
     const farmName=$('farm-name');farmName.textContent=friend.username?`@${friend.username}`:friend.name;farmName.contentEditable='false';showFriendAvatar(friend);
     render();notify(`Вы перешли на ферму игрока ${friend.username?`@${friend.username}`:friend.name}`);
   }
   function leaveFriendFarm(showNotice=true){
+    friendVisitSequence++;
     if(!visitingFriendId)return;save();state=playerState;playerState=null;visitingFriendId=null;$('world').classList.remove('visiting-friend');delete $('world').dataset.friendFarm;
     const farmName=$('farm-name');restorePlayerProfile();
     mode='pointer';render();if(showNotice)notify('Вы вернулись на свою ферму');
@@ -226,7 +260,7 @@
     'Водяная лилия':['🪷',150,'Красивое украшение для пруда.','Добавляется в коллекцию подарков.'], 'Сундук':['🎁',400,'Подарочный сундук с сюрпризом.','Сохраняется на складе подарков.'], 'Золотая рыбка':['🐠',375,'Подарочная рыбка для друга.','Сохраняется на складе подарков.'],
     'Пригласить друга':['👥',0,'Пригласите друга на свою рыбную ферму.','Социальные функции будут подключены позже.'], 'Подарок другу':['🎁',0,'Отправьте другу предмет или рыбку.','Социальные функции будут подключены позже.']
   };
-  const KEY='fish-farmer-reference-v1';
+  const KEY=window.FishFarmerOnline?.saveKey||'fish-farmer-reference-v1';
   const AVATAR_KEY='fish-farmer-avatar-v1';
   const FARM_NAME_KEY='fish-farmer-name-v1';
   const HONEY_BATCH_CAPACITY=26,PEARL_BATCH_CAPACITY=24;
@@ -239,7 +273,7 @@
   ];
   const POLLUTION_ABSENCE_MS=6*3600*1000;
   const newState=()=>{const now=Date.now(),fish=Array(18).fill(null),redGrow=6*3600*1000,goldGrow=8*3600*1000;fish[1]={id:'red',at:now-redGrow*.5,health:100,sick:false};fish[7]={id:'gold',at:now-goldGrow*.12,health:100,sick:false};return {coins:1000,green:0,xp:0,levelRewardsThrough:0,water:100,cellWater:Array(18).fill(100),fish,inventory:{},catches:{},items:{},addons:{},giftSeeds:{},giftReady:{},giftDecor:{},placedGiftDecor:{},sentGifts:[],growingGifts:Array(18).fill(null),decorOwned:['Стандартный фон','Легкий дом','Деревянный плот','Водопад ручей'],decorEquipped:{'Фон':'Стандартный фон','Дом':'Легкий дом','Плавучий объект':'Деревянный плот','Водопад':'Водопад ручей'},resources:{honeyBatches:[],pearlBatches:[]},guardFoodUntil:0,predatorProtectionUntil:0,unlocked:6,unlockedCells:CELL_UNLOCK_ORDER.slice(0,6),cellUnlockOrderVersion:2,pondLayout:18,starterLayoutVersion:3,playableFieldVersion:1,theme:0,trash:[],trashStrength:{},trashSince:{},cleanCooldown:{},cleanUntil:{},predator:[],messages:[],lastEvent:now,lastPredatorCheck:now,lastHealthTick:now,lastActiveAt:now}};
-  let state;try{state=JSON.parse(localStorage.getItem(KEY))||newState();if(!state.inventory)state.inventory={};if(!state.items)state.items={};if(state.pondLayout!==18||!state.fish||state.fish.length!==18){const oldFish=Array.isArray(state.fish)?state.fish:[];state.fish=Array(18).fill(null);for(let i=0;i<Math.min(18,oldFish.length);i++)state.fish[i]=oldFish[i];state.unlocked=Math.min(18,state.unlocked||15);state.pondLayout=18;state.trash=(state.trash||[]).filter(i=>i<18);state.predator=(state.predator||[]).filter(i=>i<18);localStorage.setItem(KEY,JSON.stringify(state))}}catch{state=newState()}
+  let state;try{state=(window.FishFarmerOnline?window.FishFarmerOnline.initialFarm():JSON.parse(localStorage.getItem(KEY)))||newState();if(!state.inventory)state.inventory={};if(!state.items)state.items={};if(state.pondLayout!==18||!state.fish||state.fish.length!==18){const oldFish=Array.isArray(state.fish)?state.fish:[];state.fish=Array(18).fill(null);for(let i=0;i<Math.min(18,oldFish.length);i++)state.fish[i]=oldFish[i];state.unlocked=Math.min(18,state.unlocked||15);state.pondLayout=18;state.trash=(state.trash||[]).filter(i=>i<18);state.predator=(state.predator||[]).filter(i=>i<18)}}catch{state=newState()}
   // Старые сохранения мигрируют на новую разметку поля без потери прогресса.
   if(state.playableFieldVersion!==1)state.playableFieldVersion=1;
   if(state.starterLayoutVersion!==3){state.unlocked=Math.max(6,Math.min(18,state.unlocked||6));state.unlockedCells=Array.isArray(state.unlockedCells)?state.unlockedCells:CELL_UNLOCK_ORDER.slice(0,state.unlocked);state.starterLayoutVersion=3;try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}state.unlocked=Math.max(6,Math.min(18,state.unlocked||6));if(state.cellUnlockOrderVersion!==2){state.unlockedCells=CELL_UNLOCK_ORDER.slice(0,state.unlocked);state.cellUnlockOrderVersion=2;try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}state.unlockedCells=Array.isArray(state.unlockedCells)?state.unlockedCells:CELL_UNLOCK_ORDER.slice(0,state.unlocked);state.cellWater=Array.isArray(state.cellWater)&&state.cellWater.length===18?state.cellWater:Array(18).fill(Number.isFinite(state.water)?state.water:100);state.trashStrength=state.trashStrength||{};state.trashSince=state.trashSince||{};state.cleanCooldown=state.cleanCooldown||{};state.cleanUntil=state.cleanUntil||{};state.messages=state.messages||[];state.lastHealthTick=state.lastHealthTick||Date.now();state.fish.forEach(entry=>{if(entry){if(!Number.isFinite(entry.health))entry.health=100;if(typeof entry.sick!=='boolean')entry.sick=false}});state.trash.forEach(i=>{if(!state.trashStrength[i])state.trashStrength[i]=6;if(!state.trashSince[i])state.trashSince[i]=Date.now()});
@@ -417,7 +451,18 @@
       account.levelRewardsThrough=currentLevel;
       account.messages.push({text:`Поздравляем с ${currentLevel} уровнем! Награда: ${reward} зелёных монет.`,at:Date.now(),read:false});
     }
-    try{localStorage.setItem(KEY,JSON.stringify(account));window.FishFarmerOnline?.scheduleSave(account);storageSaveFailed=false;return true}catch(error){storageSaveFailed=true;const message='Не удалось сохранить прогресс. Не закрывайте страницу и освободите место в хранилище браузера.';const notice=document.getElementById('notice');if(notice)notice.textContent=message;notify(message);console.error('Не удалось сохранить игру',error);return false}
+    try{
+      const snapshot=JSON.stringify(account);
+      window.FishFarmerOnline?.scheduleSave(snapshot);
+      localStorage.setItem(KEY,snapshot);
+      storageSaveFailed=false;
+      return true;
+    }catch(error){
+      storageSaveFailed=true;
+      notify('Не удалось записать копию прогресса в браузер. Освободите место в хранилище.');
+      console.error('Не удалось сохранить игру в браузере',error);
+      return false;
+    }
   };
   const levelInfo=()=>{const total=Math.max(0,Math.floor(accountState().xp)),level=Math.floor(total/200),needed=(level+1)*200,segment=total-level*200;return{level,current:total,needed,segment}};
   const level=()=>levelInfo().level;
@@ -570,7 +615,12 @@
     }
     if(snail&&snail.expiresAt&&now>=snail.expiresAt){
       const boostStart=Number(snail.boostStartedAt)||Number(snail.boughtAt)||snail.expiresAt-SNAIL_LIFETIME_MS;
-      state.fish.forEach(entry=>{if(!entry)return;const overlap=Math.max(0,snail.expiresAt-Math.max(Number(entry.at)||snail.expiresAt,boostStart));entry.at-=overlap*SNAIL_GROWTH_BONUS});
+      state.fish.forEach(entry=>{
+        if(!entry)return;
+        const growthEnd=Math.min(snail.expiresAt,Number(entry.pollutedAt)||snail.expiresAt);
+        const overlap=Math.max(0,growthEnd-Math.max(Number(entry.at)||growthEnd,boostStart));
+        entry.at-=overlap*SNAIL_GROWTH_BONUS;
+      });
       delete state.addons['Музыкальная улитка'];
       state.messages.push({at:now,read:false,text:'Срок действия музыкальной улитки закончился. Ускорение роста отключено, накопленный прогресс рыб сохранён.'});
       changed=true;
@@ -603,6 +653,7 @@
   };
   const growthPercent=entry=>Math.min(100,Math.max(0,Math.floor(effectiveGrowthElapsed(entry)/(fishBy(entry.id).grow*1000)*100)));
   const money=n=>n.toLocaleString('ru-RU');
+  const wholeQuantity=(value,maximum)=>Math.max(1,Math.min(maximum,Math.floor(Number(value)||1)));
   const localDay=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
   function renderFloatingDecor(){
     const layer=$('floating-decor-layer');
@@ -900,12 +951,31 @@
     return true;
   }
 
-  function setAvatar(src){const image=$('avatar-image'),placeholder=$('avatar-placeholder');if(src){image.src=src;image.classList.add('visible');placeholder.classList.add('hidden')}else{image.removeAttribute('src');image.classList.remove('visible');placeholder.classList.remove('hidden')}}
+  let avatarRequest=0;
+  async function setAvatar(...sources){
+    const request=++avatarRequest,image=$('avatar-image'),placeholder=$('avatar-placeholder');
+    image.removeAttribute('src');
+    image.classList.remove('visible');
+    placeholder.classList.remove('hidden');
+    for(const src of new Set(sources.filter(Boolean))){
+      image.src=src;
+      try{
+        await image.decode();
+        if(request!==avatarRequest)return;
+        image.classList.add('visible');
+        placeholder.classList.add('hidden');
+        return;
+      }catch{
+        if(request!==avatarRequest)return;
+      }
+    }
+    image.removeAttribute('src');
+  }
   function showFriendAvatar(friend){const button=$('avatar-button'),placeholder=$('avatar-placeholder');setAvatar(friend.avatarUrl||null);placeholder.textContent=friend.avatar||'👤';button.setAttribute('aria-label',`Фотография игрока ${friend.name}`);button.title=`Фотография игрока ${friend.name}`;button.setAttribute('aria-disabled','true')}
   function restorePlayerProfile(){
     const button=$('avatar-button'),placeholder=$('avatar-placeholder'),farmName=$('farm-name'),telegramUser=window.FishFarmerOnline?.telegramUser,onlineProfile=window.FishFarmerOnline?.profile||{};
     placeholder.textContent='👩🏻‍🌾';button.removeAttribute('aria-label');button.removeAttribute('aria-disabled');
-    if(telegramUser||onlineProfile?.photo_url){const user=telegramUser||onlineProfile;const display=user.username?`@${user.username}`:[user.first_name,user.last_name].filter(Boolean).join(' ')||onlineProfile.display_name||'Моя ферма';farmName.textContent=display;farmName.contentEditable='false';button.title='Фотография Telegram';button.setAttribute('aria-disabled','true');setAvatar(user.photo_url||onlineProfile.photo_url||null);return}
+    if(telegramUser){const display=telegramUser.username?`@${telegramUser.username}`:[telegramUser.first_name,telegramUser.last_name].filter(Boolean).join(' ')||onlineProfile.display_name||'Моя ферма';farmName.textContent=display;farmName.contentEditable='false';button.title='Фотография Telegram';button.setAttribute('aria-disabled','true');setAvatar(telegramUser.photo_url,onlineProfile.photo_url);return}
     try{farmName.textContent=localStorage.getItem(FARM_NAME_KEY)||'Моя ферма'}catch{farmName.textContent='Моя ферма'}
     farmName.contentEditable='true';button.title='Выбрать фотографию';let source=null;try{source=localStorage.getItem(AVATAR_KEY)}catch{}setAvatar(source)
   }
@@ -1111,11 +1181,84 @@
     renderGuardDecor();
     if(!$('underwater-world').classList.contains('hidden'))renderUnderwaterCreatures();
   }
-  function close(){ $('shade').classList.add('hidden');$('window').classList.remove('compact-window','lottery-window','auction-window');detail=null;if(pendingItem)showHeldItemCursor(pendingItem);else hideHeldItemCursor();if(lastFocus?.focus)lastFocus.focus() }
-  function open(title,body){lastFocus=document.activeElement;hideHeldItemCursor();$('window').classList.remove('compact-window','lottery-window','auction-window');$('window-title').textContent=title;$('window-body').innerHTML=body;$('shade').classList.remove('hidden');requestAnimationFrame(()=>$('window').focus())}
-  function dismissTopDetail(){const panels=[...$('window-body').querySelectorAll('.detail,.auction-confirm,.auction-result,.lottery-result')],top=panels.at(-1);if(!top)return false;const returnFocus=top._returnFocus;top.remove();requestAnimationFrame(()=>{if(returnFocus?.isConnected)returnFocus.focus();else{const previous=[...$('window-body').querySelectorAll('.detail,.auction-confirm,.auction-result,.lottery-result')].at(-1);(previous||$('window')).focus()}});return true}
+  const nestedDialogSelector='.detail,.auction-confirm,.auction-result,.lottery-result';
+  function topDetail(){
+    return [...$('window-body').querySelectorAll(nestedDialogSelector)].at(-1);
+  }
+  function preventBackgroundDialogAction(event){
+    const top=topDetail();
+    if(top&&!top.contains(event.target)){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }
+  $('window-body').addEventListener('pointerdown',preventBackgroundDialogAction,true);
+  $('window-body').addEventListener('click',preventBackgroundDialogAction,true);
+  function close(){
+    $('shade').classList.add('hidden');
+    $('window').classList.remove('compact-window','lottery-window','auction-window');
+    detail=null;
+    if(pendingItem)showHeldItemCursor(pendingItem);else hideHeldItemCursor();
+    if(lastFocus?.isConnected)lastFocus.focus();
+    lastFocus=null;
+  }
+  function open(title,body){
+    if($('shade').classList.contains('hidden'))lastFocus=document.activeElement;
+    hideHeldItemCursor();
+    $('window').classList.remove('compact-window','lottery-window','auction-window');
+    $('window-title').textContent=title;
+    $('window-body').innerHTML=body;
+    $('shade').classList.remove('hidden');
+    requestAnimationFrame(()=>{
+      if(!$('shade').classList.contains('hidden')&&!topDetail())$('window').focus();
+    });
+  }
+  function dismissTopDetail(){
+    const top=topDetail();
+    if(!top)return false;
+    if(top.matches('.auction-result')){
+      auctionSession=null;
+      auctionLobby();
+      return true;
+    }
+    let returnFocus=top._returnFocus;
+    if(top.matches('.lottery-result')){
+      const retry=top.closest('.lottery-panel')?.querySelector('[data-lottery-retry]');
+      if(retry){retry.disabled=false;returnFocus=retry}
+    }
+    top.remove();
+    requestAnimationFrame(()=>{
+      if($('shade').classList.contains('hidden'))return;
+      const previous=topDetail();
+      if(returnFocus?.isConnected&&!returnFocus.disabled&&(previous||$('window')).contains(returnFocus)){
+        returnFocus.focus();
+      }else{
+        (previous||$('window')).focus();
+      }
+    });
+    return true;
+  }
   let dialogTitleSequence=0;
-  const detailObserver=new MutationObserver(records=>{records.flatMap(record=>[...record.addedNodes]).forEach(node=>{if(!(node instanceof HTMLElement))return;const panels=node.matches('.detail')?[node]:[...node.querySelectorAll('.detail')];panels.forEach(panel=>{panel._returnFocus=document.activeElement;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');const title=panel.querySelector('h2');if(title){if(!title.id)title.id=`dialog-title-${++dialogTitleSequence}`;panel.setAttribute('aria-labelledby',title.id)}panel.tabIndex=-1;requestAnimationFrame(()=>panel.focus())})})});
+  const detailObserver=new MutationObserver(records=>{
+    for(const node of records.flatMap(record=>[...record.addedNodes])){
+      if(!(node instanceof HTMLElement)||!node.isConnected)continue;
+      const panels=node.matches(nestedDialogSelector)?[node]:node.querySelectorAll(nestedDialogSelector);
+      for(const panel of panels){
+        panel._returnFocus=document.activeElement;
+        if(!panel.hasAttribute('role'))panel.setAttribute('role','dialog');
+        panel.setAttribute('aria-modal','true');
+        const title=panel.querySelector('h2');
+        if(title){
+          if(!title.id)title.id=`dialog-title-${++dialogTitleSequence}`;
+          panel.setAttribute('aria-labelledby',title.id);
+        }
+        panel.tabIndex=-1;
+        requestAnimationFrame(()=>{
+          if(!$('shade').classList.contains('hidden')&&panel===topDetail())panel.focus();
+        });
+      }
+    }
+  });
   detailObserver.observe($('window-body'),{childList:true,subtree:true});
   function initCatalogScroll(){requestAnimationFrame(()=>{
     const catalog=document.querySelector('.catalog'),track=document.querySelector('.catalog-scrollbar'),thumb=document.querySelector('.catalog-scroll-thumb');
@@ -1124,7 +1267,20 @@
     catalog.addEventListener('scroll',update);window.addEventListener('resize',update,{once:true});
     track.addEventListener('pointerdown',e=>{if(e.target===thumb)return;const r=track.getBoundingClientRect();catalog.scrollTop=((e.clientY-r.top)/r.height)*catalog.scrollHeight-catalog.clientHeight/2});
     track.addEventListener('keydown',e=>{const step=Math.max(60,catalog.clientHeight*.2);if(e.key==='ArrowDown')catalog.scrollTop+=step;else if(e.key==='ArrowUp')catalog.scrollTop-=step;else if(e.key==='PageDown')catalog.scrollTop+=catalog.clientHeight;else if(e.key==='PageUp')catalog.scrollTop-=catalog.clientHeight;else if(e.key==='Home')catalog.scrollTop=0;else if(e.key==='End')catalog.scrollTop=catalog.scrollHeight;else return;e.preventDefault();update()});
-    thumb.addEventListener('pointerdown',e=>{e.preventDefault();thumb.setPointerCapture(e.pointerId);const startY=e.clientY,startTop=catalog.scrollTop;const move=ev=>{const room=track.clientHeight-thumb.offsetHeight,max=catalog.scrollHeight-catalog.clientHeight;catalog.scrollTop=startTop+(ev.clientY-startY)*(max/Math.max(1,room))};thumb.addEventListener('pointermove',move);thumb.addEventListener('pointerup',()=>thumb.removeEventListener('pointermove',move),{once:true})});
+    thumb.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      const room=track.getBoundingClientRect().height-thumb.getBoundingClientRect().height;
+      const max=catalog.scrollHeight-catalog.clientHeight;
+      if(room<=0||max<=0)return;
+      e.preventDefault();
+      thumb.setPointerCapture(e.pointerId);
+      const startY=e.clientY,startTop=catalog.scrollTop;
+      const move=ev=>{
+        if(ev.pointerId===e.pointerId)catalog.scrollTop=startTop+(ev.clientY-startY)*max/room;
+      };
+      thumb.addEventListener('pointermove',move);
+      thumb.addEventListener('lostpointercapture',()=>thumb.removeEventListener('pointermove',move),{once:true});
+    });
     update();
   })}
   function shop(tab=activeTab){syncTimedAddons();syncTimedDecor();activeTab=tab;detail=null;const tabs=`<div class="tabs">${CATS.map(t=>`<button data-tab="${t}" class="${t===tab?'active':''}">${t}</button>`).join('')}</div>`;
@@ -1460,16 +1616,17 @@
   function auctionScreen(){const a=auctionSession;if(!a){auctionLobby();return}const initial=a.started?Math.max(0,Math.ceil((a.end-Date.now())/1000)):a.config.duration,participants=[...a.bots.map(bot=>bot.name),'Вы'];open('Скандинавская рыбалка',`<div class="auction-panel"><div class="auction-water"><div class="auction-floats">${participants.slice(0,4).map((name,index)=>`<span class="fishing-spot ${a.leader===name?'active':''}" data-auction-participant="${name}" title="${name}"><img class="auction-rod" src="assets/лотерея/скандинавская рыбалка/fishing rods/${index+1}.png" alt="Удочка"><i class="auction-line"></i><span class="float-water"><i></i><img class="auction-float" src="assets/лотерея/скандинавская рыбалка/float/${index+1}.png" alt="Поплавок"></span><small>${name}</small></span>`).join('')}</div><div class="auction-countdown" data-auction-time>${String(Math.floor(initial/60)).padStart(2,'0')}:${String(initial%60).padStart(2,'0')}</div><div class="auction-waiting ${a.started?'hidden':''}" data-auction-waiting>Ожидание вашей первой ставки</div></div><div class="auction-status"><div><small>Лот</small><b>${a.config.name}</b></div><div><small>Награда</small><b class="auction-green"><img src="assets/главный экран иконки/22.png" alt=""> ${money(a.config.prize)}</b></div><div><small>Лидер</small><b data-auction-leader>${a.leader||'Ставок пока нет'}</b></div></div><div class="auction-players">${a.bots.map(bot=>`<span>${bot.name}</span>`).join('')}<span class="you">Вы</span></div><button class="auction-bid" data-auction-bid ${a.finished||a.leader==='Вы'?'disabled':''}>${a.leader==='Вы'?'Ваша ставка лидирует':a.started?`Сделать ставку — ${money(a.config.bid)}`:`Вступить в аукцион — ${money(a.config.bid)}`}</button><p class="auction-note">До первой ставки таймер остановлен. После вступления ставка списывается сразу, а состязание начинается с полного времени.</p></div>`);$('window').classList.add('auction-window');if(a.finished)showAuctionResult()}
   function renderAuctionStatus(){const a=auctionSession,time=document.querySelector('[data-auction-time]'),leader=document.querySelector('[data-auction-leader]'),button=document.querySelector('[data-auction-bid]');if(!a||a.finished)return;if(time){const seconds=a.started?Math.max(0,Math.ceil((a.end-Date.now())/1000)):a.config.duration;time.textContent=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`}if(leader)leader.textContent=a.leader||'Ставок пока нет';document.querySelectorAll('[data-auction-participant]').forEach(spot=>spot.classList.toggle('active',spot.dataset.auctionParticipant===a.leader));if(button){button.disabled=a.leader==='Вы';button.textContent=a.leader==='Вы'?'Ваша ставка лидирует':a.started?`Сделать ставку — ${money(a.config.bid)}`:`Вступить в аукцион — ${money(a.config.bid)}`}}
   function makeAuctionBid(actor){const a=auctionSession;if(!a||a.finished||a.leader===actor)return;if(a.started&&a.end-Date.now()<=10000)a.end+=10000;a.leader=actor;renderAuctionStatus()}
-  function playerAuctionBid(confirmed=false){const a=auctionSession;if(!a||a.finished||a.leader==='Вы')return;if(!a.playerBid&&!confirmed){document.querySelector('.auction-panel')?.insertAdjacentHTML('beforeend',`<div class="auction-confirm"><h2>Подтвердите участие</h2><p>Будет списано <b>${money(a.config.bid)}</b> золотых монет.</p><p>После подтверждения начнётся полный раунд на ${a.config.duration} секунд.</p><button data-confirm-auction-bid>Начать состязание</button><button data-cancel-auction-bid>Отмена</button></div>`);return}if(state.coins<a.config.bid){fundsWarning('Ставка в аукционе','<span class="auction-warning">🎣</span>',a.config.bid,state.coins,'gold');return}state.coins-=a.config.bid;if(!a.started){a.started=true;a.end=Date.now()+a.config.duration*1000;document.querySelector('[data-auction-waiting]')?.classList.add('hidden');notify('Состязание началось!')}a.playerBid=true;makeAuctionBid('Вы');save();render()}
+  function playerAuctionBid(confirmed=false){const a=auctionSession;if(!a||a.finished||a.leader==='Вы')return;if(!a.playerBid&&!confirmed){const panel=document.querySelector('.auction-panel');if(!panel||panel.querySelector('.auction-confirm'))return;panel.insertAdjacentHTML('beforeend',`<div class="auction-confirm"><h2>Подтвердите участие</h2><p>Будет списано <b>${money(a.config.bid)}</b> золотых монет.</p><p>После подтверждения начнётся полный раунд на ${a.config.duration} секунд.</p><button data-confirm-auction-bid>Начать состязание</button><button data-cancel-auction-bid>Отмена</button></div>`);return}if(state.coins<a.config.bid){fundsWarning('Ставка в аукционе','<span class="auction-warning">🎣</span>',a.config.bid,state.coins,'gold');return}state.coins-=a.config.bid;if(!a.started){a.started=true;a.end=Date.now()+a.config.duration*1000;document.querySelector('[data-auction-waiting]')?.classList.add('hidden');notify('Состязание началось!')}a.playerBid=true;makeAuctionBid('Вы');save();render()}
   function auctionTick(){const a=auctionSession;if(!a||a.finished){clearInterval(auctionTimer);return}if(!a.started){renderAuctionStatus();return}const now=Date.now();if(now>=a.end){finishAuction();return}const seconds=(a.end-now)/1000,chance=seconds<=10?.48:seconds<=25?.22:.09;if(Math.random()<chance){const available=a.bots.filter(bot=>bot.bids>0&&bot.name!==a.leader);if(available.length){const bot=available[Math.floor(Math.random()*available.length)];bot.bids--;makeAuctionBid(bot.name)}}renderAuctionStatus()}
-  function finishAuction(){const a=auctionSession;if(!a||a.finished)return;a.finished=true;clearInterval(auctionTimer);document.querySelector('.auction-confirm')?.remove();const won=a.leader==='Вы';if(won)state.green+=a.config.prize;state.messages.push({at:Date.now(),read:false,text:won?`Вы победили в аукционе «${a.config.name}» и получили ${money(a.config.prize)} зелёных монет.`:`Аукцион «${a.config.name}» завершён. Победитель: ${a.leader||'нет победителя'}.`});save();render();notify(won?`Вы выиграли ${money(a.config.prize)} зелёных монет!`:'Аукцион завершён. Пришла телеграмма.');showAuctionResult()}
+  function finishAuction(){const a=auctionSession;if(!a||a.finished)return;a.finished=true;clearInterval(auctionTimer);document.querySelector('.auction-confirm')?.remove();const account=accountState(),won=a.leader==='Вы';if(won)account.green+=a.config.prize;account.messages.push({at:Date.now(),read:false,text:won?`Вы победили в аукционе «${a.config.name}» и получили ${money(a.config.prize)} зелёных монет.`:`Аукцион «${a.config.name}» завершён. Победитель: ${a.leader||'нет победителя'}.`});save();render();notify(won?`Вы выиграли ${money(a.config.prize)} зелёных монет!`:'Аукцион завершён. Пришла телеграмма.');showAuctionResult()}
   function showAuctionResult(){const a=auctionSession,panel=document.querySelector('.auction-panel');if(!a?.finished||!panel||panel.querySelector('.auction-result'))return;const won=a.leader==='Вы';panel.insertAdjacentHTML('beforeend',`<div class="auction-result"><h2>${won?'Победа!':'Аукцион завершён'}</h2>${won?`<p>Вы получили</p><div><img src="assets/главный экран иконки/22.png" alt=""><b>${money(a.config.prize)}</b></div>`:`<p>Победитель: <b>${a.leader||'ставок не было'}</b></p>`}<button data-close-auction-result>ОК</button></div>`)}
   function lottery(){open('Лотерея',`<div class="lottery-panel"><div class="lottery-heading"><span>Попытка: <img src="assets/главный экран иконки/22.png" alt=""> <b>${money(3)}</b></span></div><div class="lottery-meadow">${Array.from({length:9},(_,i)=>`<button class="lottery-clover" data-lottery-pick="${i}" aria-label="Выбрать клевер ${i+1}"><span><img class="lottery-clover-image" src="assets/лотерея/волшебная лужайка/clover.png" alt="Клевер"></span></button>`).join('')}</div><div class="lottery-footer"><button class="lottery-retry" data-lottery-retry disabled>Попробовать ещё раз</button></div></div>`);$('window').classList.add('lottery-window')}
   function playLottery(button){
-    if(document.querySelector('.lottery-result')||button.classList.contains('opening'))return;
+    const panel=button.closest('.lottery-panel');
+    if(!panel||panel.querySelector('.lottery-result')||button.disabled)return;
     if(state.green<3){fundsWarning('Попытка в лотерее','<span class="lottery-warning-clover"><img src="assets/лотерея/волшебная лужайка/clover.png" alt="Клевер"></span>',3,state.green,'green');return}
     state.green-=3;
-    document.querySelectorAll('.lottery-clover').forEach(clover=>clover.disabled=true);
+    panel.querySelectorAll('.lottery-clover').forEach(clover=>clover.disabled=true);
     const roll=Math.random()*100;
     let prize=0;
     if(roll>=60&&roll<85)prize=3;
@@ -1482,15 +1639,24 @@
     const face=button.querySelector('span');
     setTimeout(()=>{if(face?.isConnected)face.innerHTML=prize?'<img class="lottery-reveal-coin" src="assets/главный экран иконки/22.png" alt="Зелёная монета">':'🍃'},320);
     setTimeout(()=>{
-      const panel=document.querySelector('.lottery-panel');
-      if(!panel)return;
+      if(!panel.isConnected||$('shade').classList.contains('hidden'))return;
       button.classList.remove('opening');
       button.classList.add('opened');
       const result=prize?`<p>Ваш выигрыш составил</p><div class="lottery-prize-amount"><img src="assets/главный экран иконки/22.png" alt="Зелёная монета"><strong>${money(prize)}</strong></div><p>зелёных монет</p>`:'<div class="lottery-empty">🍃</div><p>Этот клевер оказался пустым.</p><b>Попробуйте ещё раз!</b>';
       panel.insertAdjacentHTML('beforeend',`<div class="lottery-result" role="alertdialog" aria-modal="true"><button class="lottery-result-x" data-lottery-result-close aria-label="Закрыть">×</button><h2>${prize?'Поздравляем!':'В этот раз не повезло'}</h2>${result}<button class="lottery-result-button" data-lottery-result-close>Закрыть</button></div>`)
     },700)
   }
-  function menu(which){if(which==='farm'){leaveUnderwater();leaveFriendFarm();close()}else if(which==='shop')shop('Рыбы');else if(which==='decor'&&!visitingFriendId)decor();else if(which==='help')help();else if(which==='storage')storage();else if(which==='mini')entertainment();else if(which==='support')plain('Поддержка','<p>Это локальная версия игры. Если что-то не работает, сообщите, что именно произошло.</p>');else close()}
+  function menu(which){
+    if(which==='farm'){leaveUnderwater();leaveFriendFarm();close();return}
+    if(which==='shop'||which==='storage'||which==='mini')leaveFriendFarm(false);
+    if(which==='shop')shop('Рыбы');
+    else if(which==='decor'&&!visitingFriendId)decor();
+    else if(which==='help')help();
+    else if(which==='storage')storage();
+    else if(which==='mini')entertainment();
+    else if(which==='support')plain('Поддержка','<p>Это локальная версия игры. Если что-то не работает, сообщите, что именно произошло.</p>');
+    else close();
+  }
   document.querySelector('.top-menu').addEventListener('click',e=>{const b=e.target.closest('[data-menu]');if(!b)return;cancelDecorPreview();menu(b.dataset.menu)});
   $('friends-drawer-toggle').addEventListener('click',()=>setFriendsDrawer(!$('friends-drawer').classList.contains('open')));
   $('friends-drawer-close').addEventListener('click',()=>setFriendsDrawer(false));
@@ -2963,9 +3129,15 @@
     }
   });
 
-  $('window-body').addEventListener('input',e=>{if(e.target.matches('[data-item-quantity]')){const qty=Math.max(1,Math.min(99,Number(e.target.value)||1)),gold=document.querySelector('[data-item-gold]'),green=document.querySelector('[data-item-green]');e.target.value=qty;if(gold)gold.textContent=money(Number(e.target.dataset.itemUnit||0)*qty);if(green)green.textContent=money(Number(e.target.dataset.itemGreenUnit||0)*qty);return}if(!e.target.matches('[data-fish-quantity]')||!detail)return;const qty=Math.max(1,Math.min(20,Number(e.target.value)||1)),gold=document.querySelector('[data-detail-gold]'),green=document.querySelector('[data-detail-green]');if(gold)gold.textContent=money(detail.cost*qty);if(green)green.textContent=money(detail.greenCost*qty)});
-  $('window-body').addEventListener('click',e=>{if(e.target.closest('[data-open-lottery]')){lottery();return}if(e.target.closest('[data-open-auction]')){auctionLobby();return}const start=e.target.closest('[data-start-auction]');if(start){startAuction(start.dataset.startAuction);return}if(e.target.closest('[data-auction-bid]')){playerAuctionBid();return}if(e.target.closest('[data-confirm-auction-bid]')){document.querySelector('.auction-confirm')?.remove();playerAuctionBid(true);return}if(e.target.closest('[data-cancel-auction-bid]')){document.querySelector('.auction-confirm')?.remove();return}if(e.target.closest('[data-close-auction-result]')){auctionSession=null;auctionLobby();return}const pick=e.target.closest('[data-lottery-pick]');if(pick){playLottery(pick);return}if(e.target.closest('[data-lottery-result-close]')){document.querySelector('.lottery-result')?.remove();const retry=document.querySelector('[data-lottery-retry]');if(retry)retry.disabled=false;return}if(e.target.closest('[data-lottery-retry]'))lottery()});
-  $('window-body').addEventListener('click',e=>{const place=e.target.closest('[data-place-fish]');if(!place)return;e.stopImmediatePropagation();if(!state.inventory[place.dataset.placeFish]){storage();return}pendingItem=null;hideHeldItemCursor();placing=place.dataset.placeFish;placingCurrency=place.dataset.placeCurrency||'gold';placingQty=1;mode='pointer';prepareFishCursor(fishBy(placing));close();render();notify(`Выберите свободную клетку для рыбы, купленной за ${placingCurrency==='green'?'зелёные':'золотые'} монеты`)});
+  $('window-body').addEventListener('input',e=>{if(e.target.matches('[data-item-quantity]')){const qty=wholeQuantity(e.target.value,99),gold=document.querySelector('[data-item-gold]'),green=document.querySelector('[data-item-green]');if(gold)gold.textContent=money(Number(e.target.dataset.itemUnit||0)*qty);if(green)green.textContent=money(Number(e.target.dataset.itemGreenUnit||0)*qty);return}if(!e.target.matches('[data-fish-quantity]')||!detail)return;const qty=wholeQuantity(e.target.value,20),gold=document.querySelector('[data-detail-gold]'),green=document.querySelector('[data-detail-green]');if(gold)gold.textContent=money(detail.cost*qty);if(green)green.textContent=money(detail.greenCost*qty)});
+  $('window-body').addEventListener('change',e=>{
+    const input=e.target;
+    if(input.matches('[data-item-quantity], [data-fish-quantity], [data-catch-quantity]')){
+      input.value=wholeQuantity(input.value,Number(input.max));
+    }
+  });
+  $('window-body').addEventListener('click',e=>{if(e.target.closest('[data-open-lottery]')){lottery();return}if(e.target.closest('[data-open-auction]')){auctionLobby();return}const start=e.target.closest('[data-start-auction]');if(start){startAuction(start.dataset.startAuction);return}if(e.target.closest('[data-auction-bid]')){playerAuctionBid();return}if(e.target.closest('[data-confirm-auction-bid]')){dismissTopDetail();playerAuctionBid(true);return}if(e.target.closest('[data-cancel-auction-bid]')){dismissTopDetail();return}if(e.target.closest('[data-close-auction-result]')){dismissTopDetail();return}const pick=e.target.closest('[data-lottery-pick]');if(pick){playLottery(pick);return}if(e.target.closest('[data-lottery-result-close]')){dismissTopDetail();return}if(e.target.closest('[data-lottery-retry]'))lottery()});
+  $('window-body').addEventListener('click',e=>{const place=e.target.closest('[data-place-fish]');if(!place)return;e.stopImmediatePropagation();if(!state.inventory[place.dataset.placeFish]){storage();return}pendingItem=null;placingGift=null;movingFrom=null;hideHeldItemCursor();placing=place.dataset.placeFish;placingCurrency=place.dataset.placeCurrency||'gold';placingQty=1;mode='pointer';prepareFishCursor(fishBy(placing));close();render();notify(`Выберите свободную клетку для рыбы, купленной за ${placingCurrency==='green'?'зелёные':'золотые'} монеты`)});
   $('window-body').addEventListener('click',e=>{
     const button=e.target.closest('button[data-sell-catch],button[data-sell-all-catch]');
     if(!button)return;
@@ -2975,9 +3147,13 @@
     const f=fishBy(id),stored=Array.isArray(state.catches[id])?[...state.catches[id]]:[];
     if(!f||!stored.length){storage('Рыбы','Выловленные');return}
     const input=document.querySelector(`[data-catch-quantity="${id}"]`);
-    const qty=sellAll?stored.length:Math.max(1,Math.min(stored.length,Number(input?.value)||1));
+    const qty=sellAll?stored.length:wholeQuantity(input?.value,stored.length);
     const sold=stored.slice(0,qty),remainingCatch=stored.slice(qty);
-    const earned=sold.reduce((sum,item)=>sum+(typeof item==='object'?Number(item.value)||0:Number(item)||0),0),earnedXp=sold.reduce((sum,item)=>sum+(typeof item==='object'?Number(item.xp)||f.xp:f.xp),0);
+    const earned=sold.reduce((sum,item)=>sum+(Number(item?.value??item)||0),0);
+    const earnedXp=sold.reduce((sum,item)=>{
+      const xp=Number(item?.xp??f.xp);
+      return sum+(Number.isFinite(xp)?xp:f.xp);
+    },0);
     if(remainingCatch.length)state.catches[id]=remainingCatch;
     else delete state.catches[id];
     state.coins+=earned;state.xp+=earnedXp;
@@ -2988,7 +3164,7 @@
     const buy=e.target.closest('[data-buy-gift]');
     if(buy){e.stopImmediatePropagation();const gift=giftBy(buy.dataset.buyGift);if(!gift)return;const balanceKey=gift.green?'green':'coins',displayCurrency=gift.green?'green':'gold',cost=gift.green||gift.gold;if(state[balanceKey]<cost){fundsWarning(gift.name,`<span class="warning-item-icon">${gift.icon}</span>`,cost,state[balanceKey],displayCurrency);return}state[balanceKey]-=cost;if(gift.direct)state.giftReady[gift.id]=(state.giftReady[gift.id]||0)+1;else state.giftSeeds[gift.id]=(state.giftSeeds[gift.id]||0)+1;save();render();itemPurchaseSuccess(gift.name,gift.icon,cost,displayCurrency);return}
     const place=e.target.closest('[data-place-gift]');
-    if(place){e.stopImmediatePropagation();const gift=giftBy(place.dataset.placeGift);if(!gift||!state.giftSeeds[gift.id])return;placing=null;placingGift=gift.id;pendingItem=null;mode='pointer';hideMoveFishCursor();close();const held=$('held-item-cursor');held.innerHTML=giftStageIcon(gift,1);held.classList.add('visible');$('world').classList.add('item-in-hand');render();notify('Выберите свободную клетку для подарка');return}
+    if(place){e.stopImmediatePropagation();const gift=giftBy(place.dataset.placeGift);if(!gift||!state.giftSeeds[gift.id])return;placing=null;placementCursor=null;movingFrom=null;placingGift=gift.id;pendingItem=null;mode='pointer';hideMoveFishCursor();close();const held=$('held-item-cursor');held.innerHTML=giftStageIcon(gift,1);held.classList.add('visible');$('world').classList.add('item-in-hand');render();notify('Выберите свободную клетку для подарка');return}
     const openReady=e.target.closest('[data-open-ready-gift], [data-direct-gift]');
     if(openReady){e.stopImmediatePropagation();shop('За друзей');return}
     const self=e.target.closest('[data-gift-self]');
@@ -3006,10 +3182,10 @@
     const remove=e.target.closest('[data-remove-gift-decor]');
     if(remove){e.stopImmediatePropagation();const gift=giftBy(remove.dataset.removeGiftDecor);if(!gift)return;delete state.placedGiftDecor[gift.id];save();render();shop('За друзей');notify(`${gift.name} убран с главного экрана`);return}
   });
-  $('window-body').addEventListener('click',e=>{const tab=e.target.closest('[data-tab]');if(tab){shop(tab.dataset.tab);return}const p=e.target.closest('[data-product]');if(p){const pos=p.dataset.product.indexOf(':');product(p.dataset.product.slice(0,pos),p.dataset.product.slice(pos+1));return}const previewDecor=e.target.closest('[data-preview-decor]');if(previewDecor){const selected=DECOR.find(d=>d.name===previewDecor.dataset.previewDecor);if(!selected)return;decorPreviewName=selected.name;close();if(selected.category==='Плавучий объект')renderFloatingDecor();else if(selected.category==='Дом')renderHouseDecor();else if(selected.category==='Водопад')renderWaterfallDecor();else if(selected.category==='Фонтан')renderFountainDecor();else notify(`Примерка «${selected.name}» будет визуально подключена после добавления изображения этой декорации на сцену`);return}const green=e.target.closest('[data-buy-green]');if(green){notify(`Оплата ${green.dataset.buyGreen} зелёных монет будет подключена позже`);return}if(e.target.closest('[data-level-ok]')){document.querySelector('.level-warning')?.remove();return}if(e.target.closest('[data-funds-ok]')){document.querySelector('.funds-warning')?.remove();return}if(e.target.closest('[data-purchase-ok]')){document.querySelector('.purchase-success')?.remove();detail=null;render();notify('Покупка добавлена');return}const place=e.target.closest('[data-place-fish]');if(place){if(!state.inventory[place.dataset.placeFish]){storage();return}placing=place.dataset.placeFish;placingQty=1;mode='pointer';close();render();notify('Выберите свободную клетку в пруду');return}const buy=e.target.closest('[data-buy-fish]');if(buy){const f=fishBy(buy.dataset.buyFish);if(level()<f.level){levelWarning(f);return}const qty=Math.max(1,Math.min(20,Number(document.querySelector('[data-fish-quantity]')?.value)||1)),currency=buy.dataset.currency||(!f.cost?'green':'gold'),goldTotal=f.cost*qty,greenTotal=f.greenCost*qty;if(currency==='both'){if(state.coins<goldTotal||state.green<greenTotal){combinedFundsWarning(f.name,sprite(f.sprite),goldTotal,greenTotal);return}state.coins-=goldTotal;state.green-=greenTotal}else{const total=currency==='green'?greenTotal:goldTotal,balance=currency==='green'?state.green:state.coins;if(!total){notify('Этот способ покупки недоступен');return}if(balance<total){fundsWarning(f.name,sprite(f.sprite),total,balance,currency);return}if(currency==='green')state.green-=total;else state.coins-=total}state.inventory[f.id]=(state.inventory[f.id]||0)+qty;if(currency==='green')state.inventoryGreen[f.id]=(state.inventoryGreen[f.id]||0)+qty;placing=null;placingQty=0;save();render();purchaseSuccess(f,qty,currency==='both'?goldTotal:currency==='green'?greenTotal:goldTotal,currency);return}if(e.target.closest('[data-dismiss]')){document.querySelector('.detail')?.remove();return}const shopDecor=e.target.closest('[data-shop-decor-category]');if(shopDecor){shop(shopDecor.dataset.shopDecorCategory==='Сторож'?'Дополнения':'Декорации');return}const d=e.target.closest('[data-decor]');if(d){const selected=DECOR.find(item=>item.name===d.dataset.decor);if(!selected||!state.decorOwned.includes(selected.name))return;startDecorTimer(selected.name);state.decorEquipped[selected.category]=selected.name;decorPreviewName=null;save();render();decor();notify('Установлено: '+selected.name);return}const s=e.target.closest('[data-open-shop]');if(s)shop(s.dataset.openShop)});
+  $('window-body').addEventListener('click',e=>{const tab=e.target.closest('[data-tab]');if(tab){shop(tab.dataset.tab);return}const p=e.target.closest('[data-product]');if(p){const pos=p.dataset.product.indexOf(':');product(p.dataset.product.slice(0,pos),p.dataset.product.slice(pos+1));return}const previewDecor=e.target.closest('[data-preview-decor]');if(previewDecor){const selected=DECOR.find(d=>d.name===previewDecor.dataset.previewDecor);if(!selected)return;decorPreviewName=selected.name;close();if(selected.category==='Плавучий объект')renderFloatingDecor();else if(selected.category==='Дом')renderHouseDecor();else if(selected.category==='Водопад')renderWaterfallDecor();else if(selected.category==='Фонтан')renderFountainDecor();else notify(`Примерка «${selected.name}» будет визуально подключена после добавления изображения этой декорации на сцену`);return}const green=e.target.closest('[data-buy-green]');if(green){notify(`Оплата ${green.dataset.buyGreen} зелёных монет будет подключена позже`);return}if(e.target.closest('[data-level-ok],[data-funds-ok]')){dismissTopDetail();return}if(e.target.closest('[data-purchase-ok]')){document.querySelector('.purchase-success')?.remove();detail=null;render();notify('Покупка добавлена');return}const place=e.target.closest('[data-place-fish]');if(place){if(!state.inventory[place.dataset.placeFish]){storage();return}placing=place.dataset.placeFish;placingQty=1;mode='pointer';close();render();notify('Выберите свободную клетку в пруду');return}const buy=e.target.closest('[data-buy-fish]');if(buy){const f=fishBy(buy.dataset.buyFish);if(level()<f.level){levelWarning(f);return}const qty=wholeQuantity(document.querySelector('[data-fish-quantity]')?.value,20),currency=buy.dataset.currency||(!f.cost?'green':'gold'),goldTotal=f.cost*qty,greenTotal=f.greenCost*qty;if(currency==='both'){if(state.coins<goldTotal||state.green<greenTotal){combinedFundsWarning(f.name,sprite(f.sprite),goldTotal,greenTotal);return}state.coins-=goldTotal;state.green-=greenTotal}else{const total=currency==='green'?greenTotal:goldTotal,balance=currency==='green'?state.green:state.coins;if(!total){notify('Этот способ покупки недоступен');return}if(balance<total){fundsWarning(f.name,sprite(f.sprite),total,balance,currency);return}if(currency==='green')state.green-=total;else state.coins-=total}state.inventory[f.id]=(state.inventory[f.id]||0)+qty;if(currency==='green')state.inventoryGreen[f.id]=(state.inventoryGreen[f.id]||0)+qty;placing=null;placingQty=0;save();render();purchaseSuccess(f,qty,currency==='both'?goldTotal:currency==='green'?greenTotal:goldTotal,currency);return}if(e.target.closest('[data-dismiss]')){dismissTopDetail();return}const shopDecor=e.target.closest('[data-shop-decor-category]');if(shopDecor){shop(shopDecor.dataset.shopDecorCategory==='Сторож'?'Дополнения':'Декорации');return}const d=e.target.closest('[data-decor]');if(d){const selected=DECOR.find(item=>item.name===d.dataset.decor);if(!selected||!state.decorOwned.includes(selected.name))return;startDecorTimer(selected.name);state.decorEquipped[selected.category]=selected.name;decorPreviewName=null;save();render();decor();notify('Установлено: '+selected.name);return}const s=e.target.closest('[data-open-shop]');if(s)shop(s.dataset.openShop)});
   $('window-body').addEventListener('click',e=>{const button=e.target.closest('[data-confirm-cell-purchase]');if(!button)return;e.stopImmediatePropagation();const i=Number(button.dataset.confirmCellPurchase),upgrade=cellUpgrade(i),next=CELL_UNLOCK_ORDER.find(cell=>!isUnlocked(cell));if(!upgrade||i!==next){close();render();return}if(level()<upgrade.level||state.coins<upgrade.gold||state.green<upgrade.green){close();purchaseLockedCell(i);return}state.coins-=upgrade.gold;state.green-=upgrade.green;state.unlockedCells.push(i);state.unlocked=state.unlockedCells.length;save();close();render();notify(`Клетка ${upgrade.number} открыта!`)});
-  $('window-body').addEventListener('click',e=>{const stored=e.target.closest('[data-use-stored]');if(!stored)return;const value=stored.dataset.useStored,name=value.slice(value.indexOf(':')+1);if(!['Червяки','Жмых','Комбикорм','Моллюскокорм','Моллюскофрешь','Худые пчёлы','Толстые пчёлы','Пиво','Водка','Пельмени','Стейк','Очиститель воды','Защита от хищников'].includes(name))return;e.stopImmediatePropagation();const storageTab=name==='Очиститель воды'||name==='Защита от хищников'?'Дополнения':'Хозтовары';if(!state.items[name]){storage(storageTab);return}if(name==='Защита от хищников'){state.items[name]--;if(state.items[name]<=0)delete state.items[name];state.predator=[];state.predatorProtectionUntil=Date.now()+6*3600*1000;save();close();render();notify('Пруд защищён от хищников на 6 часов');return}pendingItem=name;mode=FISH_FEEDS[name]?'feed':GUARD_FOODS[name]||MOLLUSK_FEEDS[name]||BEE_TYPES[name]?'pointer':'clean';showHeldItemCursor(name);close();render();notify(FISH_FEEDS[name]?'Выберите рыбку для кормления':GUARD_FOODS[name]?'Перенесите еду на сторожа':MOLLUSK_FEEDS[name]?'Перенесите корм на жемчугомоллюска':BEE_TYPES[name]?'Перенесите пчёл на пчелиный улей':'Выберите клетку с рыбкой')});
-  $('window-body').addEventListener('click',e=>{const buy=e.target.closest('[data-buy-item^="supply:"]');if(!buy)return;e.stopImmediatePropagation();const id=buy.dataset.buyItem.slice('supply:'.length),info=ITEM_INFO[id];if(!info)return;const qty=Math.max(1,Math.min(99,Number(document.querySelector('[data-item-quantity]')?.value)||1)),currency=buy.dataset.currency||'gold',unit=currency==='green'?Number(info[4]||0):Number(info[1]||0),total=unit*qty,balance=currency==='green'?state.green:state.coins;if(!unit){notify('Этот способ покупки недоступен');return}if(balance<total){fundsWarning(id,`<span class="warning-item-icon">${info[0]}</span>`,total,balance,currency);return}if(currency==='green')state.green-=total;else state.coins-=total;state.items[id]=(state.items[id]||0)+qty;save();render();itemPurchaseSuccess(qty>1?`${id} × ${qty}`:id,info[0],total,currency)});
+  $('window-body').addEventListener('click',e=>{const stored=e.target.closest('[data-use-stored]');if(!stored)return;const value=stored.dataset.useStored,name=value.slice(value.indexOf(':')+1);if(!['Червяки','Жмых','Комбикорм','Моллюскокорм','Моллюскофрешь','Худые пчёлы','Толстые пчёлы','Пиво','Водка','Пельмени','Стейк','Очиститель воды','Защита от хищников'].includes(name))return;e.stopImmediatePropagation();const storageTab=name==='Очиститель воды'||name==='Защита от хищников'?'Дополнения':'Хозтовары';if(!state.items[name]){storage(storageTab);return}if(name==='Защита от хищников'){state.items[name]--;if(state.items[name]<=0)delete state.items[name];state.predator=[];state.predatorProtectionUntil=Date.now()+6*3600*1000;save();close();render();notify('Пруд защищён от хищников на 6 часов');return}placing=null;placingGift=null;placementCursor=null;movingFrom=null;pendingItem=name;mode=FISH_FEEDS[name]?'feed':GUARD_FOODS[name]||MOLLUSK_FEEDS[name]||BEE_TYPES[name]?'pointer':'clean';showHeldItemCursor(name);close();render();notify(FISH_FEEDS[name]?'Выберите рыбку для кормления':GUARD_FOODS[name]?'Перенесите еду на сторожа':MOLLUSK_FEEDS[name]?'Перенесите корм на жемчугомоллюска':BEE_TYPES[name]?'Перенесите пчёл на пчелиный улей':'Выберите клетку с рыбкой')});
+  $('window-body').addEventListener('click',e=>{const buy=e.target.closest('[data-buy-item^="supply:"]');if(!buy)return;e.stopImmediatePropagation();const id=buy.dataset.buyItem.slice('supply:'.length),info=ITEM_INFO[id];if(!info)return;const qty=wholeQuantity(document.querySelector('[data-item-quantity]')?.value,99),currency=buy.dataset.currency||'gold',unit=currency==='green'?Number(info[4]||0):Number(info[1]||0),total=unit*qty,balance=currency==='green'?state.green:state.coins;if(!unit){notify('Этот способ покупки недоступен');return}if(balance<total){fundsWarning(id,`<span class="warning-item-icon">${info[0]}</span>`,total,balance,currency);return}if(currency==='green')state.green-=total;else state.coins-=total;state.items[id]=(state.items[id]||0)+qty;save();render();itemPurchaseSuccess(qty>1?`${id} × ${qty}`:id,info[0],total,currency)});
   $('window-body').addEventListener('click',e=>{const buy=e.target.closest('[data-buy-item][data-currency="both"]');if(!buy)return;e.stopImmediatePropagation();const split=buy.dataset.buyItem.indexOf(':'),kind=buy.dataset.buyItem.slice(0,split),id=buy.dataset.buyItem.slice(split+1),info=ITEM_INFO[id],decorItem=DECOR.find(x=>x.name===id),icon=info?.[0]||decorItem?.icon||'📦',gold=Number(info?.[1]||decorItem?.price||0),green=Number(buy.dataset.price||0);if(state.coins<gold||state.green<green){combinedFundsWarning(id,`<span class="warning-item-icon">${icon}</span>`,gold,green);return}state.coins-=gold;state.green-=green;if(kind!=='decor')state.items[id]=(state.items[id]||0)+1;if(kind==='decor'&&!state.decorOwned.includes(id)){state.decorOwned.push(id);state.decorEquipped[decorItem.category]=id;decorPreviewName=null}save();render();itemPurchaseSuccess(id,icon,{gold,green},'both')});
   $('window-body').addEventListener('click',e=>{const fishTab=e.target.closest('[data-storage-fish-tab]');if(fishTab){storage('Рыбы',fishTab.dataset.storageFishTab);return}const storageTab=e.target.closest('[data-storage-tab]');if(storageTab){storage(storageTab.dataset.storageTab);return}const stored=e.target.closest('[data-use-stored]');if(stored){const pos=stored.dataset.useStored.indexOf(':'),tab=stored.dataset.useStored.slice(0,pos),name=stored.dataset.useStored.slice(pos+1);const handledSupplies=['Червяки','Жмых','Комбикорм','Моллюскокорм','Моллюскофрешь','Худые пчёлы','Толстые пчёлы','Пиво','Водка','Пельмени','Стейк','Очиститель воды','Защита от хищников'];if(handledSupplies.includes(name))return;if(!state.items[name]){storage(tab);return}state.items[name]--;if(state.items[name]<=0)delete state.items[name];if(name==='Быстрый рост')state.fish.forEach(f=>{if(f)f.at-=3600*1000});save();render();storage(tab);notify('Использовано: '+name);return}if(e.target.closest('[data-unavailable]')){notify('Эта функция будет подключена позже');return}const buy=e.target.closest('[data-buy-item]');if(!buy)return;const split=buy.dataset.buyItem.indexOf(':'),kind=buy.dataset.buyItem.slice(0,split),id=buy.dataset.buyItem.slice(split+1),currency=buy.dataset.currency||'gold';let info=ITEM_INFO[id],icon=info?.[0]||'📦',price=Number(info?.[1]||0),decorItem=null,addonItem=null,earnedXp=0;if(kind==='decor'){decorItem=DECOR.find(x=>x.name===id);if(!decorItem)return;if(state.decorOwned.includes(id)){shop('Декорации');notify('Эта декорация уже куплена');return}icon=decorItem.icon;price=currency==='green'?Number(decorItem.green||0):Number(decorItem.price||0)}else if(kind==='addon'){addonItem=ADDONS[id];if(!addonItem)return;if(state.addons[id]){notify('Это дополнение уже куплено');return}icon=addonItem.icon;price=currency==='green'?Number(addonItem.green||0):Number(addonItem.gold||0)}else if(currency==='green')price=Number(buy.dataset.price||0);const balance=currency==='green'?state.green:state.coins;if(balance<price){fundsWarning(id,`<span class="warning-item-icon">${icon}</span>`,price,balance,currency);return}if(currency==='green')state.green-=price;else state.coins-=price;if(kind!=='decor'&&kind!=='addon')state.items[id]=(state.items[id]||0)+1;if(kind==='decor'){if(!state.decorOwned.includes(id))state.decorOwned.push(id);startDecorTimer(id);state.decorEquipped[decorItem.category]=id;decorPreviewName=null;earnedXp=Number(DECOR_XP[id]?.[currency]||0);state.xp+=earnedXp}if(kind==='addon'){
       const now=Date.now();
@@ -3026,15 +3202,15 @@
       }
     }save();render();itemPurchaseSuccess(id,icon,price,currency,earnedXp)});
   $('close').onclick=()=>{if(!dismissTopDetail())close()};$('shade').addEventListener('click',e=>{if(e.target===$('shade'))close()});
-  $('messages').onclick=()=>{state.messages.forEach(m=>m.read=true);save();plain('Почта',state.messages.length?`<div class="mail-list">${state.messages.slice().reverse().map(m=>`<article><b>Телеграмма</b><p>${m.text}</p><small>${new Date(m.at).toLocaleString('ru-RU')}</small></article>`).join('')}</div>`:'<p>Писем нет.</p>')};$('gift').onclick=()=>{const today=localDay();if(state.lastGiftDay===today){notify('Сегодняшний подарок уже получен. Возвращайтесь завтра!');return}state.lastGiftDay=today;if(Math.random()<.5){state.items['Червяки']=(state.items['Червяки']||0)+1;save();render();notify('Ежедневный подарок: червяки × 1')}else{const available=FISH.filter(f=>f.cost>0&&f.level<=level()),f=available[Math.floor(Math.random()*available.length)]||FISH[0];state.inventory[f.id]=(state.inventory[f.id]||0)+1;save();render();notify(`Ежедневный подарок: малёк «${f.name}» × 1`)}};
-  $('wallet').onclick=wallet;
+  $('messages').onclick=()=>{if(visitingFriendId)return;state.messages.forEach(m=>m.read=true);save();plain('Почта',state.messages.length?`<div class="mail-list">${state.messages.slice().reverse().map(m=>`<article><b>Телеграмма</b><p>${m.text}</p><small>${new Date(m.at).toLocaleString('ru-RU')}</small></article>`).join('')}</div>`:'<p>Писем нет.</p>')};$('gift').onclick=()=>{if(visitingFriendId)return;const today=localDay();if(state.lastGiftDay===today){notify('Сегодняшний подарок уже получен. Возвращайтесь завтра!');return}state.lastGiftDay=today;if(Math.random()<.5){state.items['Червяки']=(state.items['Червяки']||0)+1;save();render();notify('Ежедневный подарок: червяки × 1')}else{const available=FISH.filter(f=>f.cost>0&&f.level<=level()),f=available[Math.floor(Math.random()*available.length)]||FISH[0];state.inventory[f.id]=(state.inventory[f.id]||0)+1;save();render();notify(`Ежедневный подарок: малёк «${f.name}» × 1`)}};
+  $('wallet').onclick=()=>{if(!visitingFriendId)wallet()};
   $('underwater-return').onclick=leaveUnderwater;
   $('farm-name').addEventListener('keydown',e=>{if(visitingFriendId||window.FishFarmerOnline?.telegramUser){e.preventDefault();return}if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}});
   $('farm-name').addEventListener('blur',e=>{if(visitingFriendId||window.FishFarmerOnline?.telegramUser)return;const name=e.currentTarget.textContent.replace(/\s+/g,' ').trim().slice(0,28)||'Моя ферма';e.currentTarget.textContent=name;try{localStorage.setItem(FARM_NAME_KEY,name)}catch{}notify('Название фермы сохранено')});
   $('avatar-button').onclick=()=>{if(!visitingFriendId&&!window.FishFarmerOnline?.telegramUser)$('avatar-input').click()};
   $('avatar-input').addEventListener('change',e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){notify('Выберите файл изображения');return}const reader=new FileReader();reader.onload=()=>{const source=new Image();source.onload=()=>{const canvas=document.createElement('canvas'),size=256;canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d'),scale=Math.max(size/source.width,size/source.height),w=source.width*scale,h=source.height*scale;ctx.drawImage(source,(size-w)/2,(size-h)/2,w,h);const data=canvas.toDataURL('image/jpeg',.88);try{localStorage.setItem(AVATAR_KEY,data)}catch{}setAvatar(data);notify('Фотография профиля установлена')};source.src=reader.result};reader.readAsDataURL(file);e.target.value=''});
-  $('settings').onclick=()=>plain('Настройки','<p>Прогресс сохраняется автоматически.</p><button class="action-button" id="reset-game">Начать заново</button>');
-  $('window-body').addEventListener('click',e=>{if(e.target.id==='reset-game'&&confirm('Удалить прогресс фермы и начать заново?')){state=newState();placing=null;placingGift=null;pendingItem=null;hideHeldItemCursor();save();close();render();notify('Новая ферма готова')}});
+  $('settings').onclick=()=>{if(!visitingFriendId)plain('Настройки','<p>Прогресс сохраняется автоматически.</p><button class="action-button" id="reset-game">Начать заново</button>')};
+  $('window-body').addEventListener('click',e=>{if(!visitingFriendId&&e.target.id==='reset-game'&&confirm('Удалить прогресс фермы и начать заново?')){clearInterval(auctionTimer);auctionSession=null;state=newState();placing=null;placingGift=null;pendingItem=null;hideHeldItemCursor();save();close();render();notify('Новая ферма готова')}});
   $('window-body').addEventListener('click',e=>{if(e.target.closest('[data-close-window]'))close()});
   function applyHealthDamage(){const now=Date.now(),tickFrom=state.lastHealthTick,minutes=Math.max(0,(now-tickFrom)/60000);if(minutes<1)return false;let changed=true;state.lastHealthTick=now;for(let i=0;i<18;i++){const isGift=!state.fish[i]&&!!state.growingGifts[i],entry=state.fish[i]||state.growingGifts[i];if(!entry)continue;const name=isGift?giftBy(entry.id)?.name:fishBy(entry.id)?.name;const trashReady=Math.max(tickFrom,(state.trashSince[i]||now)+30*60000);if(state.trash.includes(i)&&!entry.sick&&trashReady<now){const exposedMinutes=(now-trashReady)/60000,chance=1-Math.pow(.96,exposedMinutes);if(Math.random()<chance){entry.sick=true;entry.sickAt=trashReady+Math.random()*(now-trashReady);state.messages.push({at:now,read:false,text:`${name} заболел из-за грязной воды. Уберите мусор и используйте бесплатное «Лечение».`});notify(`${name} заболел из-за грязной воды`)}}let damage=0,cause='';if(state.predator.includes(i)){damage+=minutes*.5;cause='хищника'}if(entry.sick){const damageStarts=(entry.sickAt||now)+30*60000,start=Math.max(tickFrom,damageStarts),sickMinutes=Math.max(0,(now-start)/60000);damage+=sickMinutes*(5/60);if(!cause)cause='болезни'}entry.health=Math.max(0,(Number.isFinite(entry.health)?entry.health:100)-damage);if(entry.health<=0){if(isGift)state.growingGifts[i]=null;else state.fish[i]=null;clearCellState(i);state.messages.push({at:now,read:false,text:`${name} погиб от ${cause||'плохого качества воды'}.`});notify(`${name} погиб. Пришла телеграмма.`)}}return changed}
   function eventTick(){let changed=applyHealthDamage();const now=Date.now();
@@ -3077,18 +3253,26 @@
     });
     return needsRender;
   }
-  document.addEventListener('keydown',e=>{if($('shade').classList.contains('hidden'))return;if(e.key==='Escape'){if(!dismissTopDetail())close();return}if(e.key!=='Tab')return;const topPanel=[...$('window-body').querySelectorAll('.detail,.auction-confirm,.auction-result,.lottery-result')].at(-1),scope=topPanel||$('window'),focusable=[...scope.querySelectorAll('button:not([disabled]),input:not([disabled]),[tabindex="0"]')].filter(el=>el.offsetParent!==null);if(!focusable.length){e.preventDefault();scope.focus();return}const first=focusable[0],last=focusable[focusable.length-1];if(!scope.contains(document.activeElement)){e.preventDefault();(e.shiftKey?last:first).focus()}else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
-  const markFarmActive=()=>{state.lastActiveAt=Date.now();save()};
+  document.addEventListener('keydown',e=>{if($('shade').classList.contains('hidden'))return;if(e.key==='Escape'){if(!dismissTopDetail())close();return}if(e.key!=='Tab')return;const scope=topDetail()||$('window'),focusable=[...scope.querySelectorAll('button:not([disabled]),input:not([disabled]),[tabindex="0"]')].filter(el=>el.offsetParent!==null);if(!focusable.length){e.preventDefault();scope.focus();return}const first=focusable[0],last=focusable[focusable.length-1];if(!scope.contains(document.activeElement)||document.activeElement===scope){e.preventDefault();(e.shiftKey?last:first).focus()}else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
+  const markFarmActive=()=>{accountState().lastActiveAt=Date.now();save()};
+  const saveBeforeLeaving=()=>{markFarmActive();window.FishFarmerOnline?.flushSave()};
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){markFarmActive();return}
-    const now=Date.now();applyAbsencePollution(now);state.lastActiveAt=now;save();render();
+    if(document.hidden){saveBeforeLeaving();return}
+    const now=Date.now();if(!visitingFriendId)applyAbsencePollution(now);accountState().lastActiveAt=now;save();render();
   });
-  window.addEventListener('pagehide',markFarmActive);
+  window.addEventListener('pagehide',saveBeforeLeaving);
+  window.addEventListener('fishfarm:sync-error',event=>{
+    notify(storageSaveFailed?'Не удалось сохранить прогресс в браузере и отправить его на сервер.':event.detail);
+  });
   setInterval(()=>{if(!document.hidden)markFarmActive()},60*1000);
   let lastFullRender=Date.now();
-  render();setInterval(()=>{
+  render();
+  if(window.FishFarmerOnline?.enabled&&!window.FishFarmerOnline.profile){
+    notify('Онлайн-профиль недоступен. Прогресс этой сессии сохраняется только в браузере.');
+  }
+  setInterval(()=>{
     if(document.hidden)return;
-    const changed=eventTick();
+    const changed=!visitingFriendId&&eventTick();
     const now=Date.now();
     if(changed||updateLiveFarmStatus()||now-lastFullRender>=30000){render();lastFullRender=now}
   },1000);
