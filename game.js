@@ -1349,31 +1349,13 @@
   function consumePendingItem(){if(!pendingItem||!state.items[pendingItem])return false;state.items[pendingItem]--;if(state.items[pendingItem]<=0)delete state.items[pendingItem];return true}
   function finishPendingItem(message){const name=pendingItem,remainingCount=name?(state.items[name]||0):0;if(remainingCount>0){showHeldItemCursor(name);notify(`${message}. Осталось: ${remainingCount}`)}else{pendingItem=null;mode='pointer';hideHeldItemCursor();notify(message)}}
   function purchaseLockedCell(i){const upgrade=cellUpgrade(i),next=CELL_UNLOCK_ORDER.find(cell=>!isUnlocked(cell));if(!upgrade)return;if(i!==next){notify('Сначала откройте предыдущую клетку');return}if(level()<upgrade.level){open('Клетка недоступна',`<div class="cooldown-message"><h2>Для клетки ${upgrade.number} нужен ${upgrade.level} уровень</h2><p>Ваш текущий уровень: <b>${level()}</b></p><button class="action-button" data-close-window>ОК</button></div>`);$('window').classList.add('compact-window');return}if(state.coins<upgrade.gold||state.green<upgrade.green){open('Недостаточно монет',`<div class="cooldown-message"><h2>Клетка ${upgrade.number}</h2><p>Нужно: <b>${money(upgrade.gold)}</b> золотых и <b>${money(upgrade.green)}</b> зелёных монет.</p><p>У вас: <b>${money(state.coins)}</b> золотых и <b>${money(state.green)}</b> зелёных.</p><button class="action-button" data-close-window>ОК</button></div>`);$('window').classList.add('compact-window');return}open('Открыть новую клетку?',`<div class="cooldown-message"><h2>Клетка ${upgrade.number}</h2><p>Будет списано <b>${money(upgrade.gold)}</b> золотых и <b>${money(upgrade.green)}</b> зелёных монет.</p><div class="detail-actions"><button data-confirm-cell-purchase="${i}">Купить</button><button data-close-window>Отказаться</button></div></div>`);$('window').classList.add('compact-window')}
-  const FRIEND_ACTION_LIMIT=2;
-  function friendActionRecord(type){
-    const account=accountState(),day=new Date().toLocaleDateString('en-CA'),key=`${day}:${visitingFriendId}`;
-    account.friendActionLimits=account.friendActionLimits||{};account.friendActionLimits[key]=account.friendActionLimits[key]||{};
-    const used=Math.max(0,Number(account.friendActionLimits[key][type])||0);
-    return{used,remaining:Math.max(0,FRIEND_ACTION_LIMIT-used),spend(){if(used>=FRIEND_ACTION_LIMIT)return false;account.friendActionLimits[key][type]=used+1;return true}}
-  }
-  function spendFriendAction(type,label){const record=friendActionRecord(type);if(!record.spend()){notify(`Лимит «${label}» для этого друга на сегодня исчерпан: ${FRIEND_ACTION_LIMIT} действия`);return null}return FRIEND_ACTION_LIMIT-record.used-1}
   function friendCellClick(i){
-    const target=state.fish[i]||state.growingGifts[i],account=accountState();
-    const reward=(amount,message)=>{account.xp+=amount;save();render();notify(`${message}: +${amount} опыта`)};
-    if(mode==='pointer'){notify(target?'Выберите действие в нижнем меню':'Эта клетка пуста');return}
-    if(mode==='watercare'){
-      if(!target){notify('Здесь нет рыбки или подарка');return}if(!target.pollutedAt){notify('Эта клетка не загрязнена');return}
-      const actionsLeft=spendFriendAction('watercare','Оздоровление воды');if(actionsLeft===null)return;const fish=state.fish[i],gift=state.growingGifts[i],totalMs=fish?fishBy(fish.id).grow*1000:giftBy(gift.id).grow*1000;curePollution(target,totalMs,!!fish);reward(5,`Вода друга оздоровлена. Осталось: ${actionsLeft}`);return
+    if(mode!=='pointer'){
+      notify('На ферме друга пока доступен только просмотр.');
+      return;
     }
-    if(mode==='clean'){if(!state.trash.includes(i)){notify('В этой клетке нет мусора');return}const actionsLeft=spendFriendAction('clean','Уборка мусора');if(actionsLeft===null)return;state.trash=state.trash.filter(cell=>cell!==i);delete state.trashStrength[i];delete state.trashSince[i];state.cellWater[i]=100;reward(5,`Мусор убран. Осталось: ${actionsLeft}`);return}
-    if(mode==='heal'){if(!target){notify('Здесь нет рыбки');return}if(!target.sick&&(target.health??100)>=100){notify('Рыбка здорова');return}const actionsLeft=spendFriendAction('heal','Лечение рыбы');if(actionsLeft===null)return;target.health=100;target.sick=false;delete target.sickAt;reward(7,`Рыбка друга вылечена. Осталось: ${actionsLeft}`);return}
-    if(mode==='guard'){if(!state.predator.includes(i)){notify('В этой клетке нет хищника');return}const actionsLeft=spendFriendAction('remove-predator','Удаление хищника');if(actionsLeft===null)return;state.predator=state.predator.filter(cell=>cell!==i);reward(10,`Хищник прогнан. Осталось: ${actionsLeft}`);return}
-    if(mode==='friend-steal'){
-      const entry=state.fish[i];if(!entry){notify('В этой клетке нет рыбки');return}if(!grown(entry)){notify('Можно украсть только полностью выросшую рыбку');return}if(state.trash.includes(i)||state.predator.includes(i)){notify('Сначала уберите опасность из клетки');return}
-      const actionsLeft=spendFriendAction('steal','Кража рыбы');if(actionsLeft===null)return;const fish=fishBy(entry.id),guardActive=!!state.addons?.['Сторож']&&(Number(state.guardFoodUntil)||0)>Date.now();if(guardActive&&Math.random()<.5){const fine=Math.min(account.coins,Math.max(1,Math.round(fish.sell*.5)));account.coins-=fine;save();render();notify(`Сторож поймал вас! Рыбка осталась у друга, штраф: ${money(fine)} монет. Попыток осталось: ${actionsLeft}`);return}if(!Array.isArray(account.catches[fish.id]))account.catches[fish.id]=[];account.catches[fish.id].push({value:fish.sell,xp:0,currency:entry.purchaseCurrency||'gold',stolen:true});state.fish[i]=null;clearCellState(i);state.messages.push({at:Date.now(),read:false,text:`С вашей фермы украли рыбку «${fish.name}».`});save();render();notify(`${fish.name} украдена и добавлена на склад. Попыток осталось: ${actionsLeft}`);return
-    }
-    if(mode==='friend-predator'){if(!target){notify('Хищника можно подкинуть только в занятую клетку');return}if(state.predator.includes(i)){notify('В этой клетке уже есть хищник');return}if(state.trash.includes(i)){notify('В клетке уже есть мусор');return}const actionsLeft=spendFriendAction('predator','Подкинуть хищника');if(actionsLeft===null)return;state.predator.push(i);save();render();notify(`Хищник подкинут другу. Осталось: ${actionsLeft}`);return}
-    if(mode==='friend-trash'){if(!target){notify('Мусор можно подкинуть только в занятую клетку');return}if(state.trash.includes(i)){notify('В этой клетке уже есть мусор');return}if(state.predator.includes(i)){notify('В клетке уже есть хищник');return}const actionsLeft=spendFriendAction('trash','Подкинуть мусор');if(actionsLeft===null)return;state.trash.push(i);state.trashStrength[i]=6;state.trashSince[i]=Date.now();save();render();notify(`Мусор подкинут другу. Осталось: ${actionsLeft}`);return}
+    const target=state.fish[i]||state.growingGifts[i];
+    notify(target?'Вы на ферме друга':'Эта клетка пуста');
   }
   function cellClick(i){if(visitingFriendId){friendCellClick(i);return}if(!isUnlocked(i)){purchaseLockedCell(i);return}
     const growingGift=state.growingGifts[i];
@@ -1634,6 +1616,9 @@
     else if(roll>=95&&roll<99.9)prize=10;
     else if(roll>=99.9)prize=25;
     state.green+=prize;
+    const bonusFish=FISH.reduce((best,fish)=>
+      fish.cost>0&&fish.level<=level()&&fish.level>best.level?fish:best,FISH[0]);
+    state.inventory[bonusFish.id]=(state.inventory[bonusFish.id]||0)+1;
     save();render();
     button.classList.add('opening');
     const face=button.querySelector('span');
@@ -1643,7 +1628,7 @@
       button.classList.remove('opening');
       button.classList.add('opened');
       const result=prize?`<p>Ваш выигрыш составил</p><div class="lottery-prize-amount"><img src="assets/главный экран иконки/22.png" alt="Зелёная монета"><strong>${money(prize)}</strong></div><p>зелёных монет</p>`:'<div class="lottery-empty">🍃</div><p>Этот клевер оказался пустым.</p><b>Попробуйте ещё раз!</b>';
-      panel.insertAdjacentHTML('beforeend',`<div class="lottery-result" role="alertdialog" aria-modal="true"><button class="lottery-result-x" data-lottery-result-close aria-label="Закрыть">×</button><h2>${prize?'Поздравляем!':'В этот раз не повезло'}</h2>${result}<button class="lottery-result-button" data-lottery-result-close>Закрыть</button></div>`)
+      panel.insertAdjacentHTML('beforeend',`<div class="lottery-result" role="alertdialog" aria-modal="true"><button class="lottery-result-x" data-lottery-result-close aria-label="Закрыть">×</button><h2>${prize?'Поздравляем!':'Утешительный приз'}</h2>${result}<p>На склад добавлен малёк «${bonusFish.name}».</p><button class="lottery-result-button" data-lottery-result-close>Закрыть</button></div>`)
     },700)
   }
   function menu(which){
@@ -3050,28 +3035,9 @@
   $('addon-layer').addEventListener('click',e=>{
     const hiveObject=e.target.closest('[data-scene-addon="Пчелиный улей"]'),selectedBees=BEE_TYPES[pendingItem];
     const molluskObject=e.target.closest('[data-scene-addon="Жемчугомоллюск"]');
-    if(visitingFriendId&&mode==='friend-steal'&&(hiveObject||molluskObject)){
-      e.preventDefault();e.stopPropagation();
-      const now=Date.now(),account=accountState(),isHive=!!hiveObject;
-      let amount=0,value=0,label='',unit='';
-      if(isHive){
-        syncHiveProduction();const hive=state.addons?.['Пчелиный улей'],bees=BEE_TYPES[hive?.beesType];
-        amount=Math.floor(Number(hive?.honeyKg)||0);
-        if(!hive||!bees||amount<bees.capacity){notify('Мёд в улье друга ещё не созрел');return}
-        value=amount*150;label='мёд';unit=' кг';
-      }else{
-        syncMolluskProduction();const mollusk=state.addons?.['Жемчугомоллюск'];amount=Math.floor(Number(mollusk?.pearlPending)||0);
-        if(!mollusk||!amount){notify('Жемчуг в жемчугомоллюске друга ещё не созрел');return}
-        value=amount*PEARL_SELL_PRICE;label='жемчуг';unit=' шт.';
-      }
-      const actionsLeft=spendFriendAction('steal','Кража');if(actionsLeft===null)return;
-      const guardActive=!!state.addons?.['Сторож']&&(Number(state.guardFoodUntil)||0)>now;
-      if(guardActive&&Math.random()<.5){const fine=Math.min(account.coins,Math.max(1,Math.round(value*.5)));account.coins-=fine;save();render();notify(`Сторож поймал вас! ${isHive?'Мёд':'Жемчуг'} остался у друга, штраф: ${money(fine)} монет. Попыток осталось: ${actionsLeft}`);return}
-      account.resources=account.resources||{};account.resources.honeyBatches=Array.isArray(account.resources.honeyBatches)?account.resources.honeyBatches:[];account.resources.pearlBatches=Array.isArray(account.resources.pearlBatches)?account.resources.pearlBatches:[];
-      if(isHive){storeResourceAmount(account.resources.honeyBatches,'kg',amount,HONEY_BATCH_CAPACITY,'stolen-honey',now);state.addons['Пчелиный улей'].honeyKg=0;state.addons['Пчелиный улей'].honeyLastAt=now}
-      else{storeResourceAmount(account.resources.pearlBatches,'qty',amount,PEARL_BATCH_CAPACITY,'stolen-pearls',now);state.addons['Жемчугомоллюск'].pearlPending=0}
-      state.messages.push({at:now,read:false,text:`С вашей фермы украли ${label}: ${amount}${unit}.`});
-      save();render();notify(`${isHive?'Мёд':'Жемчуг'} украден и добавлен на склад: ${amount}${unit}. Попыток осталось: ${actionsLeft}`);return;
+    if(visitingFriendId){
+      if(mode==='friend-steal'&&(hiveObject||molluskObject))notify('На ферме друга пока доступен только просмотр.');
+      return;
     }
     if(hiveObject&&selectedBees){
       e.preventDefault();e.stopPropagation();

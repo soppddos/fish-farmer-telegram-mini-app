@@ -130,7 +130,7 @@
 
   ready.finally(()=>{
     const script=document.createElement('script');
-    script.src='game.js?v=20261212-bugfixes-1';
+    script.src='game.js?v=lottery-fish-1';
     document.body.appendChild(script);
   });
 })();
